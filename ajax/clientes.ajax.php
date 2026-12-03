@@ -33,7 +33,7 @@ class AjaxClientes
   public function ajaxGuardarCliente($accion)
   {
 
-    $guardarClientes = ClientesControlador::ctrGuardarCliente($accion, $this->idCliente, $this->razonSocial, $this->nombreEmpresa, $this->telefono, $this->direccion, $this->tipoEmpresa, $this->categoria, $this->nitEmpresa, $this->zona);
+    $guardarClientes = ClientesControlador::ctrGuardarCliente($accion, $this->idCliente, $this->razonSocial, $this->nitEmpresa, $this->nombreEmpresa, $this->telefono, $this->fechaRegistro);
 
     echo json_encode($guardarClientes, JSON_UNESCAPED_UNICODE);
   }
@@ -44,27 +44,22 @@ if (isset($_POST['idCliente']) && $_POST['idCliente'] > 0) { //EDITAR
   $editarCliente = new AjaxClientes();
   $editarCliente->idCliente = $_POST['idCliente'];
   $editarCliente->razonSocial = $_POST['razonSocial'];
-  $editarCliente->nombreEmpresa = $_POST['nombreEmpresa'];
   $editarCliente->nitEmpresa = $_POST['nitEmpresa'];
+  $editarCliente->nombreEmpresa = $_POST['nombreEmpresa'];
   $editarCliente->telefono = $_POST['telefono'];
-  $editarCliente->direccion = $_POST['direccion'];
-  $editarCliente->zona = $_POST['zona'];
-  $editarCliente->tipoEmpresa = $_POST['tipoEmpresa'];
-  $editarCliente->categoria = $_POST['categoria'];
+  $editarCliente->fechaRegistro = $_POST['fechaRegistro'];
 
   $editarCliente->ajaxGuardarCliente(0);
+
 } else if (isset($_POST['idCliente']) && $_POST['idCliente'] == 0) { //REGISTRAR
 
   $registrarCliente = new AjaxClientes();
   $registrarCliente->idCliente = $_POST['idCliente'];
   $registrarCliente->razonSocial = $_POST['razonSocial'];
-  $registrarCliente->nombreEmpresa = $_POST['nombreEmpresa'];
   $registrarCliente->nitEmpresa = $_POST['nitEmpresa'];
+  $registrarCliente->nombreEmpresa = $_POST['nombreEmpresa'];
   $registrarCliente->telefono = $_POST['telefono'];
-  $registrarCliente->direccion = $_POST['direccion'];
-  $registrarCliente->zona = $_POST['zona'];
-  $registrarCliente->tipoEmpresa = $_POST['tipoEmpresa'];
-  $registrarCliente->categoria = $_POST['categoria'];
+  $registrarCliente->fechaRegistro = $_POST['fechaRegistro'];
 
   $registrarCliente->ajaxGuardarCliente(1);
 

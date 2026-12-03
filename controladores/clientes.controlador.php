@@ -18,10 +18,10 @@ class ClientesControlador
     return $respuesta;
   }
 
-  static public function ctrGuardarCliente($accion, $idCliente, $razonSocial, $nombreEmpresa, $telefono, $direccion, $tipoEmpresa, $categoria, $nitEmpresa, $zona)
+  static public function ctrGuardarCliente($accion, $idCliente, $razonSocial, $nitEmpresa, $nombreEmpresa, $telefono, $fechaRegistro)
   {
 
-    $guardarCliente = ModeloClientes::mdlGuardarCliente($accion, $idCliente, $razonSocial, $nombreEmpresa, $telefono, $direccion, $tipoEmpresa, $categoria, $nitEmpresa, $zona);
+    $guardarCliente = ModeloClientes::mdlGuardarCliente($accion, $idCliente, $razonSocial, $nitEmpresa, $nombreEmpresa, $telefono, $fechaRegistro);
     return $guardarCliente;
   }
 }

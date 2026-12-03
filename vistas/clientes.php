@@ -37,23 +37,18 @@
                 <!--0 -->
                 <th>Razon Social</th>
                 <!--1 -->
-                <th>NIT</th> <!-- 2 -->
-                <th>Telefono</th>
-                <!--3 -->
-                <th>Direccion</th>
-                <!--4 -->
-                <th>Zona</th>
-                <!--5 -->
-                <th>Cate.</th>
-                <!--6 -->
-                <th>Opciones</th>
-                <!--7 -->
+                <th>NIT</th> 
+                <!--2 -->
                 <th>Titular</th>
-                <!--8 -->
-                <th>Tipo</th>
-                <!--9 -->
+                <!--3 -->
+                <th>Telefono</th>
+                <!--4 -->
+                <th>Estado</th>
+                <!--5 -->
+                <th>Opciones</th>
+                <!--6 -->
                 <th>Fecha</th>
-                <!--10 -->
+                <!--7 -->
               </thead>
 
               <tbody class="small text left"></tbody>
@@ -83,34 +78,17 @@
         <form class="needs-validation" novalidate>
           <div class="row">
 
-            <div class="col-md-6">
+            <div class="col-md-4">
               <div class="form-group mb-3">
                 <label class="col-form-label" for="iptFecha">
                   <i class="fas fa-calendar fs-6"></i>
                   <span class="small">Fecha Registro</span>
                 </label>
-                <input type="text" class="form-control form-control-sm" id="iptFecha" value="" readonly>
+                <input type="text" class="form-control form-control-sm" id="iptFecha" value="" placeholder="<?= date('d/m/Y') ?>" readonly>
               </div>
             </div>
 
-            <div class="col-md-6">
-              <div class="form-group mb-3">
-                <label class="col-form-label" for="iptSelCategoria">
-                  <i class="fas fa-check fs-6"></i>
-                  <span class="small">Categoria</span><span class="text-danger">*</span>
-                </label>
-                <select class="form-select form-select-sm" aria-label=".form-select-sm example" id="iptSelCategoria"
-                  required>
-                  <option value="" selected="true">Seleccione Categoria</option>
-                  <option value="A">A</option>
-                  <option value="B">B</option>
-                  <option value="C">C</option>
-                </select>
-                <div class="invalid-feedback">Debe ingresar Categoria</div>
-              </div>
-            </div>
-
-            <div class="col-md-6">
+            <div class="col-md-4">
               <div class="form-group mb-3">
                 <label class="col-form-label" for="iptRazonSocial">
                   <i class="fas fa-building f-6"></i>
@@ -123,7 +101,7 @@
               </div>
             </div>
 
-            <div class="col-md-6">
+            <div class="col-md-4">
               <div class="form-group mb-3">
                 <label class="col-form-label" for="iptNitEmpresa">
                   <i class="fas fa-id-card f-6"></i>
@@ -135,20 +113,20 @@
               </div>
             </div>
 
-            <div class="col-md-6">
+            <div class="col-md-4">
               <div class="form-group mb-3">
                 <label class="col-form-label" for="iptNombreEmpresa">
                   <i class="fas fa-user f-6"></i>
                   <span class="small">Nombre Cliente</span><span class="text-danger">*</span>
                 </label>
                 <input type="text" class="form-control form-control-sm" id="iptNombreEmpresa" name="iptNombreEmpresa"
-                  placeholder="Ingrese Nombre de la Empresa" onKeyUp="javascript:this.value=this.value.toUpperCase();"
+                  placeholder="Ingrese Nombre del Cliente" onKeyUp="javascript:this.value=this.value.toUpperCase();"
                   required>
                 <div class="invalid-feedback">Debe ingresar la Nombre del Cliente</div>
               </div>
             </div>
 
-            <div class="col-md-6">
+            <div class="col-md-4">
               <div class="form-group mb-3">
                 <label class="col-form-label" for="iptNumeroFono">
                   <i class="fas fa-phone f-6"></i>
@@ -160,41 +138,6 @@
               </div>
             </div>
 
-            <div class="col-md-6">
-              <div class="form-group mb-3">
-                <label class="col-form-label" for="iptDireccion">
-                  <i class="fas fa-map-marker f-6"></i>
-                  <span class="small">Direccion</span><span class="text-danger">*</span>
-                </label>
-                <input type="text" class="form-control form-control-sm" id="iptDireccion" name="iptDireccion"
-                  placeholder="Ingrese la Direccion" onKeyUp="javascript:this.value=this.value.toUpperCase();" required>
-                <div class="invalid-feedback">Debe ingresar la Direccion</div>
-              </div>
-            </div>
-
-            <div class="col-md-6">
-              <div class="form-group mb-3">
-                <label class="col-form-label" for="iptZona">
-                  <i class="fas fa-map-marker f-6"></i>
-                  <span class="small">Zona</span><span class="text-danger">*</span>
-                </label>
-                <input type="text" class="form-control form-control-sm" id="iptZona" name="iptZona"
-                  placeholder="Ingrese la Zona" onKeyUp="javascript:this.value=this.value.toUpperCase();" required>
-                <div class="invalid-feedback">Debe ingresar la Zona</div>
-              </div>
-            </div>
-
-            <div class="col-md-12">
-              <div class="form-group mb-3">
-                <label class="col-form-label" for="iptTipoEmpresa">
-                  <i class="fas fa-bars f-6"></i>
-                  <span class="small">Tipo Empresa</span><span class="text-danger">*</span>
-                </label>
-                <input type="text" class="form-control form-control-sm" id="iptTipoEmpresa" name="iptTipoEmpresa"
-                  placeholder="Ingrese Tipo Empresa" onKeyUp="javascript:this.value=this.value.toUpperCase();" required>
-                <div class="invalid-feedback">Debe ingresar el Tipo</div>
-              </div>
-            </div>
 
           </div>
         </form>
@@ -230,11 +173,7 @@ $(document).ready(function() {
     $("#iptNitEmpresa").val("");
     $("#iptNombreEmpresa").val("");
     $("#iptNumeroFono").val("");
-    $("#iptDireccion").val("");
-    $("#iptZona").val("");
-    $("#iptTipoEmpresa").val("");
     $("#iptFecha").val("");
-    $("#iptSelCategoria").val("");
     $(".needs-validation").removeClass("was-validated");
     $('#lstClientes tbody tr.selected').removeClass('selected');
   });
@@ -246,11 +185,7 @@ $(document).ready(function() {
     $("#iptNitEmpresa").val("");
     $("#iptNombreEmpresa").val("");
     $("#iptNumeroFono").val("");
-    $("#iptDireccion").val("");
-    $("#iptZona").val("");
-    $("#iptTipoEmpresa").val("");
     $("#iptFecha").val("");
-    $("#iptSelCategoria").val("");
     $(".needs-validation").removeClass("was-validated");
     $('#lstClientes tbody tr.selected').removeClass('selected');
     $('#modalCliente').modal('show');
@@ -293,27 +228,11 @@ $(document).ready(function() {
         className: "text-center"
       },
       {
-        targets: 3, // your case first column
-        className: "text-center"
-      },
-      {
-        targets: 6, // your case first column
-        className: "text-center"
-      },
-      {
-        targets: 8,
-        visible: false
-      },
-      {
-        targets: 9,
-        visible: false
-      },
-      {
-        targets: 10,
-        visible: false
-      },
-      {
         targets: 7,
+        visible: false
+      },
+      {
+        targets: 6,
         sortable: false,
         render: function(data, type, full, meta) {
           return "<center>" +
@@ -373,11 +292,7 @@ $(document).ready(function() {
       $("#iptNitEmpresa").val("");
       $("#iptNombreEmpresa").val("");
       $("#iptNumeroFono").val("");
-      $("#iptDireccion").val("");
-      $("#iptZona").val("");
-      $("#iptTipoEmpresa").val("");
       $("#iptFecha").val("");
-      $("#iptSelCategoria").val("");
 
     } else {
 
@@ -388,14 +303,10 @@ $(document).ready(function() {
       idCliente = data[0];
       $("#iptRazonSocial").val(data[1]);
       $("#iptNitEmpresa").val(data[2]);
-      $("#iptNombreEmpresa").val(data[8]);
-      $("#iptNumeroFono").val(data[3]);
-      $("#iptDireccion").val(data[4]);
-      $("#iptZona").val(data[5]);
-      $("#iptSelCategoria").val(data[6]);
-      $("#iptTipoEmpresa").val(data[9]);
-      $("#iptFecha").val(data[10]);
-
+      $("#iptNombreEmpresa").val(data[3]);
+      $("#iptNumeroFono").val(data[4]);
+      $("#iptFecha").val(data[7]);
+      
       // Open modal when editing
       $('#modalCliente').modal('show');
 
@@ -449,27 +360,20 @@ $(document).ready(function() {
       if (form.checkValidity() === true) {
 
         razonSocial = $("#iptRazonSocial").val();
-        nombreEmpresa = $("#iptNombreEmpresa").val();
         nitEmpresa = $("#iptNitEmpresa").val();
+        nombreEmpresa = $("#iptNombreEmpresa").val();
         telefono = $("#iptNumeroFono").val();
-        direccion = $("#iptDireccion").val();
-        zona = $("#iptZona").val();
-        tipoEmpresa = $("#iptTipoEmpresa").val();
-        categoria = $("#iptSelCategoria").val();
-        //fechaAct = date("Y-m-d");
+        const hoy = new Date();
+        fechaAct = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}-${String(hoy.getDate()).padStart(2, '0')}`;
 
         let datos = new FormData();
 
         datos.append("idCliente", idCliente);
         datos.append("razonSocial", razonSocial);
+        datos.append("nitEmpresa", nitEmpresa);
         datos.append("nombreEmpresa", nombreEmpresa);
         datos.append("telefono", telefono);
-        datos.append("direccion", direccion);
-        datos.append("tipoEmpresa", tipoEmpresa);
-        datos.append("categoria", categoria);
-        datos.append("nitEmpresa", nitEmpresa);
-        datos.append("zona", zona);
-        //datos.append("fechaRegistro", fechaAct);
+        datos.append("fechaRegistro", fechaAct);
 
         Swal.fire({
           title: 'Está seguro de guardar al cliente?',
