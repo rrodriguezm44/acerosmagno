@@ -3,12 +3,12 @@
   <div class="container-fluid">
     <div class="row mb-2">
       <div class="col-sm-6">
-        <h1 class="m-0">Punto de Venta</h1>
+        <h1 class="m-0">Registro de Proforma</h1>
       </div><!-- /.col -->
       <div class="col-sm-6">
         <ol class="breadcrumb float-sm-right">
           <li class="breadcrumb-item"><a href="#">Inicio</a></li>
-          <li class="breadcrumb-item active">Punto de Venta</li>
+          <li class="breadcrumb-item active">Proforma</li>
         </ol>
       </div><!-- /.col -->
     </div><!-- /.row -->
@@ -25,7 +25,7 @@
         <div class="card card-primary">
           <div class="card-header">
             <h3 class="card-title">
-              <i class="fas fa-receipt mr-2"></i>Datos Generales de Venta
+              <i class="fas fa-receipt mr-2"></i>Datos Generales Proforma
             </h3>
           </div>
           <div class="card-body">
@@ -41,69 +41,23 @@
               </div>
               
               <div class="form-group mb-2">
-                <label for="cliente" class="mb-1">Buscar Cliente</label>
-                <select class="form-control form-control-sm select2" id="cliente" required>
-                  <option value="">Seleccione un cliente</option>
-                  <option value="1">Cliente 1</option>
-                  <option value="2">Cliente 2</option>
-                </select>
+                <label for="nombreCliente" class="mb-1">Cliente</label>
+                <input type="text" class="form-control form-control-sm" id="nombreCliente" placeholder="Anonimo" readonly>
               </div>
-              
-              <div class="form-group mb-2">
-                <label for="vendedor" class="mb-1">Buscar Vendedor</label>
-                <select class="form-control form-control-sm select2" id="vendedor" required>
-                  <option value="">Seleccione un vendedor</option>
-                  <option value="1">Juan Pérez</option>
-                  <option value="2">María García</option>
-                </select>
-              </div>
-              
-              <div class="form-group mb-2">
-                <label for="distribuidor" class="mb-1">Buscar Distribuidor</label>
-                <select class="form-control form-control-sm select2" id="distribuidor">
-                  <option value="">Seleccione un distribuidor</option>
-                  <option value="1">Distribuidor 1</option>
-                  <option value="2">Distribuidor 2</option>
-                </select>
-              </div>
-              
-              <div class="form-group mb-2">
-                <label for="tipoPago" class="mb-1">Tipo de Pago</label>
-                <select class="form-control form-control-sm" id="tipoPago" required>
-                  <option value="">Seleccione tipo de pago</option>
-                  <option value="contado">Contado</option>
-                  <option value="credito">Crédito</option>
-                  <option value="transferencia">Transferencia</option>
-                </select>
-              </div>
-              
-              <div class="form-group mb-2">
-                <label for="tipoDocumento" class="mb-1">Tipo de Documento</label>
-                <select class="form-control form-control-sm" id="tipoDocumento" required>
-                  <option value="">Seleccione tipo de documento</option>
-                  <option value="factura">Factura</option>
-                  <option value="notaPago">Nota de Pago</option>
-                </select>
-              </div>
-              
-              <div class="form-group mb-2">
-                <label for="fechaEntrega" class="mb-1">Fecha de Entrega</label>
-                <input type="date" class="form-control form-control-sm" id="fechaEntrega" required>
-              </div>
-              
+
               <div class="form-group mb-2">
                 <label for="fechaRegistro" class="mb-1">Fecha de Registro</label>
-                <input type="text" class="form-control form-control-sm" id="fechaRegistro" readonly>
+                <input type="text" class="form-control form-control-sm" placeholder="<?php echo date("d/m/Y"); ?>" id="fechaRegistro" readonly>
               </div>
               
               <div class="form-group mb-2">
                 <label for="observaciones" class="mb-1">Observaciones</label>
-                <textarea class="form-control form-control-sm" id="observaciones" rows="2" placeholder="Agregue observaciones de la venta"></textarea>
+                <input type="text" class="form-control form-control-sm" id="observaciones" placeholder="Agregue observaciones de la venta">
               </div>
               
-              <button type="button" class="btn btn-info btn-sm btn-block" id="btnAgregarCliente">
+              <!-- <button type="button" class="btn btn-info btn-sm btn-block" id="btnAgregarCliente">
                 <i class="fas fa-user-plus mr-2"></i>Agregar Cliente
-              </button>
+              </button> -->
             </form>
           </div>
         </div>
