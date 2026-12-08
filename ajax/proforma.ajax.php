@@ -1,91 +1,91 @@
 <?php
 
+if (session_status() === PHP_SESSION_NONE) {
+  session_start();
+}
+
+header('Content-Type: application/json; charset=utf-8');
+
 require_once "../controladores/proformas.controlador.php";
 require_once "../modelos/proformas.modelo.php";
 
-class AjaxProformas
+function responderProforma($respuesta, $codigoEstado = 200)
 {
+  http_response_code($codigoEstado);
+  echo json_encode($respuesta, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+  exit;
+}
 
-  public function ajaxObtenerNroProforma()
-  {
+$accion = isset($_POST['accion']) ? (string)$_POST['accion'] : '';
 
+if ($accion === '1') {
+  try {
     $nroProforma = ProformasControlador::ctrObtenerNroProforma();
+    responderProforma($nroProforma);
+  } catch (PDOException $exception) {
+    error_log('Error al obtener el número de proforma: ' . $exception->getMessage());
+    responderProforma(['ok' => false, 'mensaje' => 'No fue posible obtener el número de proforma.'], 500);
+  } catch (RuntimeException $exception) {
+    error_log('Error al obtener el número de proforma: ' . $exception->getMessage());
+    responderProforma(['ok' => false, 'mensaje' => 'No fue posible obtener el número de proforma.'], 500);
+  }
+}
 
-    echo json_encode($nroProforma, JSON_UNESCAPED_UNICODE);
+if ($accion === '2') {
+  $usuario = isset($_SESSION['usuario']) ? $_SESSION['usuario'] : null;
+  $vendedorId = is_object($usuario) && isset($usuario->id_usuario)
+    ? $usuario->id_usuario
+    : null;
+
+  if ($vendedorId === null) {
+    responderProforma(['ok' => false, 'mensaje' => 'La sesión expiró. Inicie sesión nuevamente.'], 401);
   }
 
-  // public function ajaxRegistrarVenta($datos, $nro_boleta, $total_venta, $descripcion_venta, $id_cliente, $vendedor, $obs_venta, $fechaEntrega, $tipoPago, $docVenta, $usuarioID)
-  // {
+  $productos = isset($_POST['productos'])
+    ? json_decode($_POST['productos'], true)
+    : null;
+  $datos = [
+    'nombre_cliente' => isset($_POST['nombre_cliente']) ? $_POST['nombre_cliente'] : '',
+    'observaciones' => isset($_POST['observaciones']) ? $_POST['observaciones'] : '',
+    'nro_boleta_pro' => isset($_POST['nro_boleta_pro']) ? $_POST['nro_boleta_pro'] : '',
+    'fecha_registro' => isset($_POST['fecha_registro']) ? $_POST['fecha_registro'] : '',
+    'productos' => $productos
+  ];
 
-  //   $registroVenta = VentasControlador::ctrRegistrarVenta($datos, $nro_boleta, $total_venta, $descripcion_venta, $id_cliente, $vendedor, $obs_venta, $fechaEntrega, $tipoPago, $docVenta, $usuarioID);
-  //   echo json_encode($registroVenta, JSON_UNESCAPED_UNICODE);
-  // }
+  try {
+    $registro = ProformasControlador::ctrRegistrarProforma($datos, $vendedorId);
+    responderProforma([
+      'ok' => true,
+      'mensaje' => 'La proforma se registró correctamente.',
+      'proforma_id' => $registro['proforma_id'],
+      'nro_boleta_pro' => $registro['nro_boleta_pro'],
+      'total_proforma' => $registro['total_proforma']
+    ], 201);
+  } catch (InvalidArgumentException $exception) {
+    responderProforma(['ok' => false, 'mensaje' => $exception->getMessage()], 422);
+  } catch (DomainException $exception) {
+    $respuesta = [
+      'ok' => false,
+      'mensaje' => $exception->getMessage()
+    ];
 
-  // public function ajaxListarVentas($fechaDesde, $fechaHasta, $idUsuario = null, $idPerfil = null)
-  // {
+    try {
+      $numeroActualizado = ProformasControlador::ctrObtenerNroProforma();
+      if (isset($numeroActualizado->nro_boleta)) {
+        $respuesta['nro_boleta_pro'] = $numeroActualizado->nro_boleta;
+      }
+    } catch (PDOException $numeroException) {
+      error_log('Error al actualizar el número de proforma: ' . $numeroException->getMessage());
+    }
 
-  //   $ventas = VentasControlador::ctrListarVentas($fechaDesde, $fechaHasta, $idUsuario, $idPerfil);
-
-  //   echo json_encode($ventas, JSON_UNESCAPED_UNICODE);
-  // }
-
-  // public function ajaxActualizarVenta($nro_boleta, $descripcion_venta, $id_cliente, $obs_venta, $fechaEntrega, $vendedor, $tipoPago, $docVenta)
-  // {
-
-  //   $respuesta = VentasControlador::ctrActualizarVenta($nro_boleta, $descripcion_venta, $id_cliente, $obs_venta, $fechaEntrega, $vendedor, $tipoPago, $docVenta);
-
-  //   echo json_encode($respuesta, JSON_UNESCAPED_UNICODE);
-  // }
-
-  // public function ajaxObtenerVentaPorNroBoleta($nroBoleta)
-  // {
-
-  //   $venta = VentasControlador::ctrObtenerVentaPorNroBoleta($nroBoleta);
-
-  //   echo json_encode($venta, JSON_UNESCAPED_UNICODE);
-  // }
-
-  // public function ajaxEliminarVenta($nroBoleta)
-  // {
-
-  //   $respuesta = VentasControlador::ctrEliminarVenta($nroBoleta);
-
-  //   echo json_encode($respuesta, JSON_UNESCAPED_UNICODE);
-  // }
+    responderProforma($respuesta, 409);
+  } catch (PDOException $exception) {
+    error_log('Error al registrar proforma: ' . $exception->getMessage());
+    responderProforma(['ok' => false, 'mensaje' => 'Ocurrió un error al guardar la proforma. No se guardaron cambios parciales.'], 500);
+  } catch (RuntimeException $exception) {
+    error_log('Error al registrar proforma: ' . $exception->getMessage());
+    responderProforma(['ok' => false, 'mensaje' => 'Ocurrió un error al guardar la proforma. No se guardaron cambios parciales.'], 500);
+  }
 }
 
-if (isset($_POST["accion"]) && $_POST["accion"] == 1) {
-
-  $nroBoleta = new AjaxProformas();
-  $nroBoleta->ajaxObtenerNroProforma();
-
-}
-// } else if (isset($_POST["accion"]) && $_POST["accion"] == 2) { // LISTADO DE VENTAS POR RANGO DE FECHAS
-
-//   $idUsuario = isset($_POST["idUsuario"]) ? $_POST["idUsuario"] : null;
-//   $idPerfil = isset($_POST["idPerfil"]) ? $_POST["idPerfil"] : null;
-
-//   $ventas = new AjaxVentas();
-//   $ventas->ajaxListarVentas($_POST["fechaDesde"], $_POST["fechaHasta"], $idUsuario, $idPerfil);
-// } else if (isset($_POST["accion"]) && $_POST["accion"] == 3) { // ELIMINAR UN AVENTA
-
-//   $ventas = new AjaxVentas();
-//   $ventas->ajaxEliminarVenta($_POST["Boleta"]);
-// } else if (isset($_POST["accion"]) && $_POST["accion"] == 4) { // OBTENER VENTA POR NRO BOLETA
-
-//   $ventas = new AjaxVentas();
-//   $ventas->ajaxObtenerVentaPorNroBoleta($_POST["nroBoleta"]);
-// } else if (isset($_POST["accion"]) && $_POST["accion"] == 5) { // ACTUALIZAR VENTA
-
-//   $ventas = new AjaxVentas();
-//   $ventas->ajaxActualizarVenta($_POST["nro_boleta"], $_POST["descripcion_venta"], $_POST["id_cliente"], $_POST["obs_venta"], $_POST["fechaEntrega"], $_POST["vendedor"], $_POST["tipoPago"], $_POST["docVenta"]);
-// } else {
-
-//   if ((isset($_POST["arr"]))) {
-
-//     $registrar = new AjaxVentas();
-//     $registrar->ajaxRegistrarVenta($_POST["arr"], $_POST['nro_boleta'], $_POST['total_venta'], $_POST['descripcion_venta'], $_POST['id_cliente'], $_POST['vendedor'], $_POST['obs_venta'], $_POST['fechaEntrega'], $_POST['tipoPago'], $_POST['docVenta'], $_POST['usuarioID']);
-
-//     //echo json_encode($_POST['arr']);
-//   }
-// }
+responderProforma(['ok' => false, 'mensaje' => 'La acción solicitada no es válida.'], 400);

@@ -17,6 +17,148 @@ class ProformasModelo
     return $stmt->fetch(PDO::FETCH_OBJ);
   }
 
+  static public function mdlRegistrarProforma($nombreCliente, $vendedorId, $observaciones, $nroBoleta, $fechaRegistro, $productos)
+  {
+    $dbh = Conexion::conectar();
+    if (!($dbh instanceof PDO)) {
+      throw new RuntimeException("No se pudo conectar con la base de datos.");
+    }
+
+    $dbh->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+    $dbh->beginTransaction();
+
+    try {
+      $stmtNumero = $dbh->query(
+        "SELECT nro_boleta_pro
+         FROM master_proformas
+         ORDER BY nro_boleta_pro DESC, id DESC
+         LIMIT 1
+         FOR UPDATE"
+      );
+      $ultimoNumero = $stmtNumero->fetchColumn();
+      $siguienteNumero = sprintf('%08d', ($ultimoNumero === false ? 0 : (int)$ultimoNumero) + 1);
+
+      if (strlen($siguienteNumero) !== 8) {
+        throw new DomainException("Se alcanzó el límite de numeración de proformas.");
+      }
+
+      if ($nroBoleta !== $siguienteNumero) {
+        throw new DomainException("El número de proforma cambió. Se actualizó al siguiente número disponible.");
+      }
+
+      $productosPorCodigo = [];
+      foreach ($productos as $producto) {
+        $productosPorCodigo[$producto['codigo_producto']] = $producto;
+      }
+
+      $codigos = array_keys($productosPorCodigo);
+      sort($codigos, SORT_STRING);
+      $stmtProducto = $dbh->prepare(
+        "SELECT producto_id, stock, precio_venta
+         FROM productos
+         WHERE codigo_producto = :codigo_producto AND stock > 0
+         FOR UPDATE"
+      );
+      $productosDb = [];
+
+      foreach ($codigos as $codigo) {
+        $stmtProducto->execute([':codigo_producto' => $codigo]);
+        $productoDb = $stmtProducto->fetch(PDO::FETCH_ASSOC);
+
+        if (!$productoDb) {
+          throw new DomainException("El producto {$codigo} ya no tiene stock disponible.");
+        }
+
+        $productoSolicitado = $productosPorCodigo[$codigo];
+
+        if ($productoSolicitado === null || (int)$productoDb['stock'] < $productoSolicitado['cantidad']) {
+          throw new DomainException("El stock disponible del producto {$codigo} es insuficiente.");
+        }
+
+        $productosDb[$codigo] = $productoDb;
+      }
+
+      $stmtProforma = $dbh->prepare(
+        "INSERT INTO proformas
+          (nombre_cliente, vendedor_id, observaciones, nro_boleta_pro, fecha_registro, estado)
+         VALUES
+          (:nombre_cliente, :vendedor_id, :observaciones, :nro_boleta_pro, :fecha_registro, 1)"
+      );
+      $stmtProforma->execute([
+        ':nombre_cliente' => $nombreCliente,
+        ':vendedor_id' => $vendedorId,
+        ':observaciones' => $observaciones,
+        ':nro_boleta_pro' => $nroBoleta,
+        ':fecha_registro' => $fechaRegistro
+      ]);
+      $proformaId = (int)$dbh->lastInsertId();
+
+      $stmtUltimoDetalle = $dbh->query(
+        "SELECT COALESCE(MAX(detalle_proforma_id), 0)
+         FROM detalle_proforma"
+      );
+      $detalleId = (int)$stmtUltimoDetalle->fetchColumn();
+      $totalProforma = 0;
+      $stmtDetalle = $dbh->prepare(
+        "INSERT INTO detalle_proforma
+          (detalle_proforma_id, proforma_id, producto_id, nro_boleta_pro, codigo_producto, cantidad, precio, total_producto)
+         VALUES
+          (:detalle_proforma_id, :proforma_id, :producto_id, :nro_boleta_pro, :codigo_producto, :cantidad, :precio, :total_producto)"
+      );
+
+      foreach ($productos as $producto) {
+        $productoDb = $productosDb[$producto['codigo_producto']];
+        $precio = (float)$productoDb['precio_venta'];
+        if ($precio < 0) {
+          throw new DomainException("El precio del producto {$producto['codigo_producto']} no es válido.");
+        }
+
+        $totalProducto = round($precio * $producto['cantidad'], 2);
+        $totalProforma += $totalProducto;
+        $detalleId++;
+
+        $stmtDetalle->execute([
+          ':detalle_proforma_id' => $detalleId,
+          ':proforma_id' => $proformaId,
+          ':producto_id' => (int)$productoDb['producto_id'],
+          ':nro_boleta_pro' => $nroBoleta,
+          ':codigo_producto' => $producto['codigo_producto'],
+          ':cantidad' => $producto['cantidad'],
+          ':precio' => number_format($precio, 2, '.', ''),
+          ':total_producto' => number_format($totalProducto, 2, '.', '')
+        ]);
+      }
+
+      $stmtMaster = $dbh->prepare(
+        "INSERT INTO master_proformas
+          (proforma_id, id_usuario, nro_boleta_pro, total_proforma, gestion_proforma)
+         VALUES
+          (:proforma_id, :id_usuario, :nro_boleta_pro, :total_proforma, :gestion_proforma)"
+      );
+      $stmtMaster->execute([
+        ':proforma_id' => $proformaId,
+        ':id_usuario' => $vendedorId,
+        ':nro_boleta_pro' => $nroBoleta,
+        ':total_proforma' => number_format($totalProforma, 2, '.', ''),
+        ':gestion_proforma' => substr($fechaRegistro, 0, 4)
+      ]);
+
+      $dbh->commit();
+
+      return [
+        'proforma_id' => $proformaId,
+        'nro_boleta_pro' => $nroBoleta,
+        'total_proforma' => number_format($totalProforma, 2, '.', '')
+      ];
+    } catch (Throwable $exception) {
+      if ($dbh->inTransaction()) {
+        $dbh->rollBack();
+      }
+
+      throw $exception;
+    }
+  }
+
   // static public function mdlRegistrarVenta($datos, $nro_boleta, $total_venta, $descripcion_venta, $id_cliente, $vendedor, $obs_venta, $fechaEntrega, $tipoPago, $docVenta, $usuarioID)
   // {
 

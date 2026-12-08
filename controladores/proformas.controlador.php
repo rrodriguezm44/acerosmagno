@@ -11,6 +11,99 @@ class ProformasControlador
     return $nroProforma;
   }
 
+  static public function ctrRegistrarProforma($datos, $vendedorId)
+  {
+    $vendedorId = filter_var($vendedorId, FILTER_VALIDATE_INT);
+    if ($vendedorId === false || $vendedorId <= 0) {
+      throw new InvalidArgumentException("La sesión de usuario no contiene un vendedor válido.");
+    }
+
+    $nombreCliente = isset($datos['nombre_cliente']) && is_string($datos['nombre_cliente'])
+      ? trim($datos['nombre_cliente'])
+      : '';
+    if ($nombreCliente === '') {
+      $nombreCliente = 'ANONIMO';
+    }
+
+    $longitudNombre = function_exists('mb_strlen')
+      ? mb_strlen($nombreCliente, 'UTF-8')
+      : strlen($nombreCliente);
+    if ($longitudNombre > 100) {
+      throw new InvalidArgumentException("El nombre del cliente no puede exceder 100 caracteres.");
+    }
+
+    $observaciones = isset($datos['observaciones']) && is_string($datos['observaciones'])
+      ? trim($datos['observaciones'])
+      : '';
+    $observaciones = $observaciones === '' ? null : $observaciones;
+
+    $nroBoleta = isset($datos['nro_boleta_pro']) && is_scalar($datos['nro_boleta_pro'])
+      ? (string)$datos['nro_boleta_pro']
+      : '';
+    if (!preg_match('/^\d{8}$/', $nroBoleta)) {
+      throw new InvalidArgumentException("El número de proforma no es válido.");
+    }
+
+    $fechaRegistro = isset($datos['fecha_registro']) && is_string($datos['fecha_registro'])
+      ? $datos['fecha_registro']
+      : '';
+    if (
+      !preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $fechaRegistro, $fechaPartes) ||
+      !checkdate((int)$fechaPartes[2], (int)$fechaPartes[3], (int)$fechaPartes[1])
+    ) {
+      throw new InvalidArgumentException("La fecha de registro no es válida.");
+    }
+
+    if (!isset($datos['productos']) || !is_array($datos['productos']) || count($datos['productos']) === 0) {
+      throw new InvalidArgumentException("Debe agregar al menos un producto a la proforma.");
+    }
+
+    $productos = [];
+    $codigosRegistrados = [];
+    foreach ($datos['productos'] as $producto) {
+      if (!is_array($producto) || !isset($producto['codigo_producto'], $producto['cantidad'])) {
+        throw new InvalidArgumentException("La información de un producto está incompleta.");
+      }
+
+      if (!is_string($producto['codigo_producto'])) {
+        throw new InvalidArgumentException("El código de un producto no es válido.");
+      }
+
+      $codigoProducto = trim($producto['codigo_producto']);
+      if ($codigoProducto === '' || strlen($codigoProducto) > 50) {
+        throw new InvalidArgumentException("El código de un producto no es válido.");
+      }
+
+      if (!is_scalar($producto['cantidad'])) {
+        throw new InvalidArgumentException("La cantidad de un producto no es válida.");
+      }
+
+      $cantidad = filter_var((string)$producto['cantidad'], FILTER_VALIDATE_INT);
+      if ($cantidad === false || $cantidad <= 0) {
+        throw new InvalidArgumentException("Las cantidades deben ser números enteros mayores que cero.");
+      }
+
+      if (isset($codigosRegistrados[$codigoProducto])) {
+        throw new InvalidArgumentException("No se puede incluir el mismo producto más de una vez.");
+      }
+
+      $codigosRegistrados[$codigoProducto] = true;
+      $productos[] = [
+        'codigo_producto' => $codigoProducto,
+        'cantidad' => $cantidad
+      ];
+    }
+
+    return ProformasModelo::mdlRegistrarProforma(
+      $nombreCliente,
+      $vendedorId,
+      $observaciones,
+      $nroBoleta,
+      $fechaRegistro,
+      $productos
+    );
+  }
+
   // static public function ctrRegistrarVenta($datos, $nro_boleta, $total_venta, $descripcion_venta, $id_cliente, $vendedor, $obs_venta, $fechaEntrega, $tipoPago, $docVenta, $usuarioID)
   // {
 

@@ -1,94 +1,33 @@
 <?php
-require "database.php";
-require_once "conexion.php";
-require "../fpdf/fpdf.php";
+require_once __DIR__ . "/conexion.php";
+require __DIR__ . "/fpdf.php";
 
-//MOSTRARNDO INFORMACION DE LA BASE DE DATOS, VENTAS
-$codigo = isset($_REQUEST['codigo']) ? $_REQUEST['codigo'] : '';
-
-// Validar que el código no esté vacío
-if (empty($codigo)) {
-    die("Error: Código de venta no proporcionado.");
+$codigo = isset($_GET['codigo']) ? trim((string)$_GET['codigo']) : '';
+if (!preg_match('/^\d{8}$/', $codigo)) {
+    die("Error: Número de proforma no válido.");
 }
 
 date_default_timezone_set("America/La_Paz");
-$fechaHoy = date("d/m/Y");
 
-//DATOS EMPRESA
-$query = "SELECT * FROM empresa";
-$result = mysqli_query($connection, $query);
-$empr = mysqli_fetch_array($result);
-$fonos = isset($empr['telefonos']) ? $empr['telefonos'] : '';
+$dbh = Conexion::conectar();
+if (!($dbh instanceof PDO)) {
+    die("Error: No fue posible conectar con la base de datos.");
+}
 
-//DATOS VENTA
-$query_ven = "SELECT * FROM ventas WHERE nro_boleta = ?";
-$stmt_ven = mysqli_prepare($connection, $query_ven);
-mysqli_stmt_bind_param($stmt_ven, "s", $codigo);
-mysqli_stmt_execute($stmt_ven);
-$result_ven = mysqli_stmt_get_result($stmt_ven);
-$fila = mysqli_fetch_array($result_ven);
-
-// Verificar si se encontró la venta
+$queryProforma = $dbh->prepare(
+    "SELECT nombre_cliente, observaciones, fecha_registro
+     FROM proformas
+     WHERE nro_boleta_pro = :codigo"
+);
+$queryProforma->execute([':codigo' => $codigo]);
+$fila = $queryProforma->fetch(PDO::FETCH_ASSOC);
 if (!$fila) {
-    die("Error: No se encontró la venta con el código proporcionado.");
+    die("Error: No se encontró la proforma solicitada.");
 }
 
-$dias = array("Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo");
-$dia = $dias[(date('N', strtotime($fila["fecha_entrega"]))) - 1];
-
-$fecha = date("d/m/Y", strtotime($fila["fecha_venta"]));
-$fecha_entrega = $dia . ', ' . date("d/m/Y", strtotime($fila["fecha_entrega"]));
-
-$tipodoc = ($fila["docuVenta"] == 1) ? 'CN' : 'CF';
-
-if ($fila["tipoPago"] == 1) {
-  $fpago = 'Contado';
-} else if ($fila["tipoPago"] == 2) {
-  $fpago = 'Credito';
-} else {
-  $fpago = 'Transferencia';
-}
-$obs = isset($fila["observa_venta"]) ? $fila["observa_venta"] : '';
-
-
-$idcliente = $fila["cliente_id"];
-$idvendedor = $fila["vendedorID"];
-$idusuario = $fila["usuarioID"];
-
-//DATOS CLIENTE
-$query_cli = "SELECT * FROM clientes WHERE cliente_id = ?";
-$stmt_cli = mysqli_prepare($connection, $query_cli);
-mysqli_stmt_bind_param($stmt_cli, "i", $idcliente);
-mysqli_stmt_execute($stmt_cli);
-$result_cli = mysqli_stmt_get_result($stmt_cli);
-$datoc = mysqli_fetch_array($result_cli);
-
-// Verificar si se encontró el cliente
-if (!$datoc) {
-    die("Error: No se encontró el cliente.");
-}
-
-$empresa = isset($datoc["nombre_empresa"]) ? $datoc["nombre_empresa"] : '';
-$nempresa = strlen($empresa);
-$nit = isset($datoc["nit"]) ? $datoc["nit"] : '';
-$nombre = isset($datoc["nombre"]) ? $datoc["nombre"] : '';
-$telefono = isset($datoc["telefono"]) ? $datoc["telefono"] : '';
-$direccion = isset($datoc["direccion"]) ? $datoc["direccion"] : '';
-$zona = isset($datoc["zona"]) ? $datoc["zona"] : '';
-
-//DATOS VENDEDOR
-$query_ven_usr = "SELECT * FROM usuarios WHERE id_usuario = ?";
-$stmt_ven_usr = mysqli_prepare($connection, $query_ven_usr);
-mysqli_stmt_bind_param($stmt_ven_usr, "i", $idvendedor);
-mysqli_stmt_execute($stmt_ven_usr);
-$result_ven_usr = mysqli_stmt_get_result($stmt_ven_usr);
-$datoven = mysqli_fetch_array($result_ven_usr);
-
-// Verificar si se encontró el vendedor
-if (!$datoven) {
-    die("Error: No se encontró el vendedor.");
-}
-
+$nombre = $fila['nombre_cliente'];
+$fecha = date("d/m/Y", strtotime($fila['fecha_registro']));
+$obs = isset($fila['observaciones']) ? $fila['observaciones'] : '';
 
 $pdf = new FPDF("P", "mm", "Letter");
 $pdf->AddPage();
@@ -110,7 +49,16 @@ $pdf->SetFont('Arial', '', 8);
 $pdf->Cell(30, 5, '' , 0, 1, "R");
 $pdf->SetXY(170, 21);
 $pdf->Cell(30, 5, '', 0, 1, "R");
-$pdf->Image("../fpdf/images/aceros_mago_v3.png", 15, 8, 30, 20);
+$pdf->Image(__DIR__ . "/images/aceros_mago_v3.png", 15, 8, 30, 20);
+$pdf->SetXY(10, 34);
+$pdf->SetFont('Arial', 'B', 8);
+$pdf->Cell(18, 5, utf8_decode('Cliente:'), 0, 0, "L");
+$pdf->SetFont('Arial', '', 8);
+$pdf->Cell(95, 5, utf8_decode($nombre), 0, 0, "L");
+$pdf->SetFont('Arial', 'B', 8);
+$pdf->Cell(25, 5, utf8_decode('Fecha:'), 0, 0, "L");
+$pdf->SetFont('Arial', '', 8);
+$pdf->Cell(30, 5, utf8_decode($fecha), 0, 1, "L");
 
 //DATOS DEL CLIENTE Y LA VENTA 
 // $pdf->SetXY(10, 32);
@@ -147,7 +95,6 @@ $pdf->Image("../fpdf/images/aceros_mago_v3.png", 15, 8, 30, 20);
 // $pdf->SetXY(145, 36);
 // $pdf->Cell(25, 5, utf8_decode('Fecha de Entrega:'), 0, 0, "L");
 // $pdf->SetFont('Arial', '', 8);
-// $pdf->Cell(30, 5, utf8_decode($fecha_entrega), 0, 1, "L");
 // $pdf->SetFont('Arial', 'B', 8);
 // $pdf->SetXY(100, 40);
 // $pdf->Cell(20, 5, utf8_decode('Vendedor:'), 0, 0, "L");
@@ -166,11 +113,7 @@ $pdf->MultiCell(70, 5, utf8_decode('Descripcion'), 1, "C");
 $pdf->SetXY(120, 50);
 $pdf->MultiCell(25, 5, utf8_decode('Precio Uni. Bs.'), 1, "C");
 $pdf->SetXY(145, 50);
-$pdf->MultiCell(15, 5, utf8_decode('Dscto. Bs.'), 1, "C");
-$pdf->SetXY(160, 50);
-$pdf->MultiCell(20, 5, utf8_decode('Dscto. %.'), 1, "C");
-$pdf->SetXY(180, 50);
-$pdf->MultiCell(25, 5, utf8_decode('Total a Cobrar'), 1, "C");
+$pdf->MultiCell(55, 5, utf8_decode('Total a Cobrar'), 1, "C");
 
 
 $pdf->Line(10, 7, 205, 7); //horizontal superior
@@ -180,88 +123,43 @@ $pdf->Line(10, 111, 205, 111); //horizontal cuatro
 //$pdf->Line(10, 138, 205, 138); //horizontal cinco
 // $pdf->Line(10, 113, 205, 113); //horizontal seis
 
-// Consulta SQL
-$query = Conexion::conectar()->prepare("
-SELECT 
-    dv.nro_boleta,
+$queryDetalle = $dbh->prepare("
+SELECT
+    dp.codigo_producto,
     p.nombre,
-    dv.cantidad,
-    dv.precio,
-    dv.descuento_porcentual,
-    dv.total_producto,
-		p.precio_venta,
-    p.codigo_producto
-FROM 
-    detalle_ventas dv
-JOIN 
-    productos p ON dv.codigo_producto = p.codigo_producto
-    WHERE 
-        dv.nro_boleta = :numero_boleta
+    dp.cantidad,
+    dp.precio,
+    dp.total_producto
+FROM detalle_proforma dp
+JOIN productos p ON dp.codigo_producto = p.codigo_producto
+WHERE dp.nro_boleta_pro = :codigo
+ORDER BY dp.detalle_proforma_id
 ");
+$queryDetalle->execute([':codigo' => $codigo]);
+$resultados = $queryDetalle->fetchAll(PDO::FETCH_ASSOC);
 
-$query->bindParam(':numero_boleta', $codigo);
-$query->execute();
+if (!$resultados) {
+    die("Error: La proforma no tiene productos registrados.");
+}
 
-// Recorrido con foreach
-$resultados = $query->fetchAll(PDO::FETCH_ASSOC);
-
-//DATOS PRODUCTOS
+$total = 0;
 foreach ($resultados as $registro) {
+  $valorUnitario = number_format((float)$registro["precio"], 2);
+  $precioTotal = number_format((float)$registro["total_producto"], 2);
+  $total = round($total + (float)$registro["total_producto"], 2);
 
-
-  $valorUnitario = number_format($registro["precio"], 2);
-  $descuento_moneda = number_format($registro["precio"] * $registro["descuento_porcentual"] / 100, 2);
-  $dstoPor = number_format($registro["descuento_porcentual"], 2);
-  $precioTotal = number_format($registro["total_producto"], 2);
-
-
-  //$pdf->SetXY(10, 58);
   $pdf->SetFont('Arial', '', 7);
   $pdf->Cell(10, 5, $registro['cantidad'], 0, 0, 'C');
   $pdf->SetFont('Arial', '', 6);
   $pdf->Cell(30, 5, $registro['codigo_producto'], 0, 0, 'L');
-  if (strlen($registro['nombre']) > 50) {
+  if (strlen($registro['nombre']) > 60) {
     $pdf->SetFont('Arial', '', 6);
-    $pdf->Cell(70, 5, utf8_decode($registro['nombre']), 0, 0, 'L');
-  } else if (strlen($registro['nombre']) > 60) {
-    $pdf->SetFont('Arial', '', 5.5);
-    $pdf->Cell(70, 5, utf8_decode($registro['nombre']), 0, 0, 'L');
   } else {
     $pdf->SetFont('Arial', '', 7);
-    $pdf->Cell(70, 5, utf8_decode($registro['nombre']), 0, 0, 'L');
   }
+  $pdf->Cell(70, 5, utf8_decode($registro['nombre']), 0, 0, 'L');
   $pdf->Cell(25, 5, $valorUnitario, 0, 0, 'R');
-  $pdf->Cell(15, 5, $descuento_moneda, 0, 0, 'R');
-  $pdf->Cell(20, 5, $dstoPor, 0, 0, 'R');
-  $pdf->Cell(25, 5, $precioTotal, 0, 1, 'R');
-}
-
-// Consulta SQL
-$query = Conexion::conectar()->prepare("
-SELECT 
-    dv.nro_boleta,
-    SUM(dv.precio) AS suma_precio,
-    SUM(dv.total_producto) AS suma_total_productos,
-    SUM(dv.descuento_porcentual) AS suma_descuento_porcentual,
-    ROUND(SUM(dv.cantidad * (dv.precio * dv.descuento_porcentual / 100)), 2) AS suma_precio_con_descuento
-FROM 
-    detalle_ventas dv
-WHERE 
-    dv.nro_boleta = :numero_boleta
-GROUP BY 
-    dv.nro_boleta;
-");
-
-$query->bindParam(':numero_boleta', $codigo);
-$query->execute();
-
-// Recorrido con foreach
-$resultados2 = $query->fetchAll(PDO::FETCH_ASSOC);
-
-//DATOS TOTALES
-foreach ($resultados2 as $fila2) {
-  $subtotaldesc = number_format($fila2["suma_precio_con_descuento"], 2);
-  $total = $fila2["suma_total_productos"];
+  $pdf->Cell(55, 5, $precioTotal, 0, 1, 'R');
 }
 
 //CONVERTIMOS TOTALES A LETRAS
@@ -282,38 +180,7 @@ $pdf->SetFont('Arial', '', 6);
 $pdf->Cell(100, 5, utf8_decode($letra), 0, 0, 'L');
 $pdf->SetFont('Arial', 'B', 7);
 $pdf->Cell(20, 5, utf8_decode('TOTALES '), 0, 0, 'L');
-$pdf->Cell(25, 5, utf8_decode($subtotaldesc) . ' Bs.', 0, 0, 'R');
-$pdf->Cell(42, 5, $total, 0, 1, 'R');
-//NUEVO MENSAJE
-// $pdf->SetXY(10, 116);
-// $pdf->SetFont('Arial', 'B', 7);
-// $pdf->Cell(6, 5, utf8_decode('NOTA:   '), 0, 0, 'L');
-// $pdf->SetXY(18, 116);
-// $pdf->SetFont('Arial', '', 7);
-// $pdf->Cell(6, 5, " UNA VEZ ENTREGADA LA MERCADERÍA NO SE ACEPTAN CAMBIOS NI DEVOLUCIONES", 0, 1, 'L');
-// $pdf->SetXY(50, 132);
-// $pdf->SetFont('Arial', '', 7);
-// $pdf->Cell(100, 5, utf8_decode('ENTREGUE CONFORME'), 0, 0, "C");
-// $pdf->Cell(25, 5, utf8_decode('RECIBI CONFORME'), 0, 1, "C");
-
-//DATOS USUARIO
-$query_usu = "SELECT * FROM usuarios WHERE id_usuario = ?";
-$stmt_usu = mysqli_prepare($connection, $query_usu);
-mysqli_stmt_bind_param($stmt_usu, "i", $idusuario);
-mysqli_stmt_execute($stmt_usu);
-$result_usu = mysqli_stmt_get_result($stmt_usu);
-$datousu = mysqli_fetch_array($result_usu);
-
-// Verificar si se encontró el usuario
-if (!$datousu) {
-    die("Error: No se encontró el usuario.");
-}
-
-// $pdf->SetXY(106, 133);
-// $pdf->MultiCell(105, 5, '', 0, "C");
-// //$pdf->Ln(1);
-// $pdf->Cell(70, 5, utf8_decode('ELABORADO POR: ') . (isset($datousu['nombre_usuario']) ? $datousu['nombre_usuario'] : ''), 0, 0, "L");
-// $pdf->Cell(15, 5, "OBSERVACIONES: ", 0, 1, "L");
+$pdf->Cell(67, 5, number_format($total, 2) . ' Bs.', 0, 1, 'R');
 $pdf->SetXY(105, 139);
-$pdf->MultiCell(90, 3, utf8_decode($obs), 0, "L");
+$pdf->MultiCell(90, 3, utf8_decode((string)$obs), 0, "L");
 $pdf->Output();

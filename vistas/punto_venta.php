@@ -82,12 +82,12 @@ if (!$connection) {
 
               <div class="form-group mb-2">
                 <label for="nombreCliente" class="mb-1">Cliente</label>
-                <input type="text" class="form-control form-control-sm" id="nombreCliente" placeholder="Anonimo" readonly>
+                <input type="text" class="form-control form-control-sm" id="nombreCliente" placeholder="ANONIMO" maxlength="100">
               </div>
 
               <div class="form-group mb-2">
                 <label for="fechaRegistro" class="mb-1">Fecha de Registro</label>
-                <input type="text" class="form-control form-control-sm" value="" id="fechaRegistro" readonly>
+                <input type="text" class="form-control form-control-sm" value="<?php echo date('Y-m-d'); ?>" id="fechaRegistro" readonly>
               </div>
 
               <div class="form-group mb-2">
@@ -108,7 +108,7 @@ if (!$connection) {
         <div class="card card-success">
           <div class="card-header">
             <h3 class="card-title">
-              <i class="fas fa-shopping-cart mr-2"></i>Productos a Vender
+              <i class="fas fa-shopping-cart mr-2"></i>Productos Seleccionados | Proforma
             </h3>
           </div>
           <div class="card-body p-0">
@@ -154,19 +154,19 @@ if (!$connection) {
               </div>
               <div class="col-6 col-sm-3">
                 <div class="description-block border-right">
-                  <h5 class="description-header" id="resumenSubtotal">RD$ 0.00</h5>
+                  <h5 class="description-header" id="resumenSubtotal">Bs. 0.00</h5>
                   <span class="description-text">SUBTOTAL</span>
                 </div>
               </div>
               <div class="col-6 col-sm-3">
                 <div class="description-block border-right">
-                  <h5 class="description-header" id="resumenDescuento">RD$ 0.00</h5>
+                  <h5 class="description-header" id="resumenDescuento">Bs. 0.00</h5>
                   <span class="description-text">DESCUENTO</span>
                 </div>
               </div>
               <div class="col-6 col-sm-3">
                 <div class="description-block">
-                  <h5 class="description-header text-success" id="resumenTotal">RD$ 0.00</h5>
+                  <h5 class="description-header text-success" id="resumenTotal">Bs. 0.00</h5>
                   <span class="description-text">TOTAL</span>
                 </div>
               </div>
@@ -176,10 +176,10 @@ if (!$connection) {
 
         <!-- Botones de Acción -->
         <div class="mt-3">
-          <button type="button" class="btn btn-success btn-lg btn-block">
-            <i class="fas fa-check mr-2"></i>Registrar Venta
+          <button type="button" class="btn btn-success btn-lg btn-block" id="btnRegistrarProforma">
+            <i class="fas fa-check mr-2"></i>Registrar Proforma
           </button>
-          <button type="button" class="btn btn-secondary btn-lg btn-block mt-2">
+          <button type="button" class="btn btn-secondary btn-lg btn-block mt-2" id="btnLimpiarProforma">
             <i class="fas fa-redo mr-2"></i>Limpiar
           </button>
         </div>
@@ -207,7 +207,7 @@ if (!$connection) {
           </div>
         <?php else : ?>
           <div class="table-responsive">
-            <table class="table table-striped table-hover mb-0">
+            <table class="table table-striped table-hover mb-0" id="tblListadoProductos">
               <thead>
                 <tr>
                   <th scope="col">Seleccionar</th>
@@ -221,14 +221,7 @@ if (!$connection) {
                 <?php foreach ($productosDisponibles as $producto) : ?>
                   <tr>
                     <td>
-                      <input
-                        type="checkbox"
-                        class="producto-modal-check"
-                        value="<?php echo htmlspecialchars($producto['codigo_producto'], ENT_QUOTES, 'UTF-8'); ?>"
-                        data-descripcion="<?php echo htmlspecialchars($producto['nombre'], ENT_QUOTES, 'UTF-8'); ?>"
-                        data-stock="<?php echo htmlspecialchars($producto['stock'], ENT_QUOTES, 'UTF-8'); ?>"
-                        data-precio="<?php echo htmlspecialchars($producto['precio_venta'], ENT_QUOTES, 'UTF-8'); ?>"
-                        aria-label="Seleccionar <?php echo htmlspecialchars($producto['nombre'], ENT_QUOTES, 'UTF-8'); ?>">
+                      <input type="checkbox" class="producto-modal-check" value="<?php echo htmlspecialchars($producto['codigo_producto'], ENT_QUOTES, 'UTF-8'); ?>" data-descripcion="<?php echo htmlspecialchars($producto['nombre'], ENT_QUOTES, 'UTF-8'); ?>" data-stock="<?php echo htmlspecialchars($producto['stock'], ENT_QUOTES, 'UTF-8'); ?>" data-precio="<?php echo htmlspecialchars($producto['precio_venta'], ENT_QUOTES, 'UTF-8'); ?>" aria-label="Seleccionar <?php echo htmlspecialchars($producto['nombre'], ENT_QUOTES, 'UTF-8'); ?>">
                     </td>
                     <td><?php echo htmlspecialchars($producto['codigo_producto'], ENT_QUOTES, 'UTF-8'); ?></td>
                     <td><?php echo htmlspecialchars($producto['nombre'], ENT_QUOTES, 'UTF-8'); ?></td>
@@ -252,59 +245,87 @@ if (!$connection) {
 </div>
 
 <script>
-  document.addEventListener('DOMContentLoaded', function() {
-    // Configurar fecha de registro automático con zona horaria de La Paz, Bolivia
-    function actualizarFechaRegistro() {
-      const opciones = {
-        timeZone: 'America/La_Paz',
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
-        hour12: false
-      };
-
-      const fechaLaPaz = new Date().toLocaleString('es-BO', opciones);
-      document.getElementById('fechaRegistro').value = fechaLaPaz;
-    }
-
-    // Actualizar fecha al cargar la página
-    actualizarFechaRegistro();
-
-    // Actualizar fecha cada segundo
-    setInterval(actualizarFechaRegistro, 1000);
-
-    const btnAgregarCliente = document.getElementById('btnAgregarCliente');
-    if (btnAgregarCliente) {
-      btnAgregarCliente.addEventListener('click', function(e) {
-        e.preventDefault();
-        alert('Abrir formulario para agregar nuevo cliente');
-      });
-    }
-  });
-
   $(document).ready(function() {
-    //alert("bienvenido al modulo de proformas");
     CargarNroProforma();
 
     document.getElementById('nombreUsuario').value = "<?php echo $nombre_usuario; ?>";
 
     const hoy = new Date();
-    fechaAct = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}-${String(hoy.getDate()).padStart(2, '0')}`;
-
-    document.getElementById('fechaRegistro').value = fechaAct;
-
+    document.getElementById('fechaRegistro').value =
+      `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}-${String(hoy.getDate()).padStart(2, '0')}`;
     const tablaProductos = document.getElementById('tablaProductos');
     const modalProductos = document.getElementById('modalListadoProductos');
     const botonAgregarSeleccionados = document.getElementById('btnAgregarSeleccionados');
     const cantidadSeleccionados = document.getElementById('cantidadProductosSeleccionados');
+    const seleccionProductos = new Map();
+    const botonRegistrar = document.getElementById('btnRegistrarProforma');
+    const botonLimpiar = document.getElementById('btnLimpiarProforma');
+    let dataTableProductos = null;
 
     function formatearMoneda(valor) {
-      return 'RD$ ' + Number(valor).toLocaleString('es-DO', {
+      return 'Bs. ' + Number(valor).toLocaleString('es-BO', {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2
+      });
+    }
+
+    function actualizarContadorSeleccion() {
+      cantidadSeleccionados.textContent = String(seleccionProductos.size);
+      botonAgregarSeleccionados.disabled = seleccionProductos.size === 0;
+    }
+
+    function sincronizarChecksModal() {
+      const checkboxes = dataTableProductos
+        ? dataTableProductos.$('.producto-modal-check')
+        : $(modalProductos).find('.producto-modal-check');
+
+      checkboxes.each(function() {
+        this.checked = seleccionProductos.has(this.value);
+      });
+    }
+
+    function limpiarSeleccionModal() {
+      seleccionProductos.clear();
+      sincronizarChecksModal();
+      actualizarContadorSeleccion();
+    }
+
+    const tablaListado = document.getElementById('tblListadoProductos');
+    if (tablaListado && $.fn.DataTable) {
+      dataTableProductos = $(tablaListado).DataTable({
+        pageLength: 10,
+        order: [[2, 'asc']],
+        columnDefs: [{
+          targets: 0,
+          orderable: false,
+          searchable: false
+        }],
+        language: {
+          processing: 'Procesando...',
+          lengthMenu: 'Mostrar _MENU_ registros',
+          zeroRecords: 'No se encontraron productos',
+          emptyTable: 'No hay productos disponibles',
+          info: 'Mostrando _START_ a _END_ de _TOTAL_ productos',
+          infoEmpty: 'Mostrando 0 a 0 de 0 productos',
+          infoFiltered: '(filtrado de _MAX_ productos)',
+          search: 'Buscar:',
+          loadingRecords: 'Cargando...',
+          paginate: {
+            first: 'Primero',
+            last: 'Último',
+            next: 'Siguiente',
+            previous: 'Anterior'
+          },
+          aria: {
+            sortAscending: ': ordenar de forma ascendente',
+            sortDescending: ': ordenar de forma descendente'
+          }
+        }
+      });
+      dataTableProductos.on('draw', sincronizarChecksModal);
+      sincronizarChecksModal();
+      modalProductos.addEventListener('shown.bs.modal', function() {
+        dataTableProductos.columns.adjust();
       });
     }
 
@@ -321,7 +342,9 @@ if (!$connection) {
       });
 
       document.getElementById('resumenCantidadProductos').textContent =
-        cantidadTotal.toLocaleString('es-DO', { maximumFractionDigits: 2 });
+        cantidadTotal.toLocaleString('es-BO', {
+          maximumFractionDigits: 0
+        });
       document.getElementById('resumenSubtotal').textContent = formatearMoneda(subtotal);
       document.getElementById('resumenDescuento').textContent = formatearMoneda(0);
       document.getElementById('resumenTotal').textContent = formatearMoneda(subtotal);
@@ -374,13 +397,12 @@ if (!$connection) {
 
       const celdaCantidad = document.createElement('td');
       const cantidad = document.createElement('input');
-      const cantidadMinima = Math.min(1, stock);
       cantidad.type = 'number';
       cantidad.className = 'form-control form-control-sm text-center cantidad-producto';
-      cantidad.min = String(cantidadMinima);
+      cantidad.min = '1';
       cantidad.max = String(stock);
-      cantidad.step = 'any';
-      cantidad.value = String(cantidadMinima);
+      cantidad.step = '1';
+      cantidad.value = '1';
       cantidad.setAttribute('aria-label', 'Cantidad de ' + descripcion);
       cantidad.addEventListener('input', function() {
         if (cantidad.value === '') {
@@ -388,28 +410,30 @@ if (!$connection) {
           return;
         }
 
-        const valor = Number(cantidad.value);
+        let valor = Number(cantidad.value);
         if (!Number.isFinite(valor)) {
           return;
         }
 
+        valor = Math.floor(valor);
         if (valor > stock) {
-          cantidad.value = String(stock);
-        } else if (valor < cantidadMinima) {
-          cantidad.value = String(cantidadMinima);
+          valor = stock;
+        } else if (valor < 1) {
+          valor = 1;
         }
 
+        cantidad.value = String(valor);
         actualizarTotalFila(fila);
       });
       cantidad.addEventListener('change', function() {
         let valor = Number(cantidad.value);
-        if (!Number.isFinite(valor) || valor < cantidadMinima) {
-          valor = cantidadMinima;
+        if (!Number.isFinite(valor) || valor < 1) {
+          valor = 1;
         } else if (valor > stock) {
           valor = stock;
         }
 
-        cantidad.value = String(valor);
+        cantidad.value = String(Math.floor(valor));
         actualizarTotalFila(fila);
       });
       celdaCantidad.appendChild(cantidad);
@@ -431,26 +455,27 @@ if (!$connection) {
     }
 
     modalProductos.addEventListener('change', function(evento) {
-      if (evento.target.classList.contains('producto-modal-check')) {
-        const marcados = modalProductos.querySelectorAll('.producto-modal-check:checked').length;
-        cantidadSeleccionados.textContent = String(marcados);
-        botonAgregarSeleccionados.disabled = marcados === 0;
+      if (evento.target.matches('.producto-modal-check')) {
+        if (evento.target.checked) {
+          seleccionProductos.set(evento.target.value, {
+            codigo: evento.target.value,
+            descripcion: evento.target.dataset.descripcion,
+            stock: evento.target.dataset.stock,
+            precio: evento.target.dataset.precio
+          });
+        } else {
+          seleccionProductos.delete(evento.target.value);
+        }
+
+        actualizarContadorSeleccion();
       }
     });
 
     botonAgregarSeleccionados.addEventListener('click', function() {
-      modalProductos.querySelectorAll('.producto-modal-check:checked').forEach(function(checkbox) {
-        agregarProductoAFila({
-          codigo: checkbox.value,
-          descripcion: checkbox.dataset.descripcion,
-          stock: checkbox.dataset.stock,
-          precio: checkbox.dataset.precio
-        });
-        checkbox.checked = false;
+      seleccionProductos.forEach(function(producto) {
+        agregarProductoAFila(producto);
       });
-
-      cantidadSeleccionados.textContent = '0';
-      botonAgregarSeleccionados.disabled = true;
+      limpiarSeleccionModal();
     });
 
     tablaProductos.addEventListener('click', function(evento) {
@@ -467,6 +492,114 @@ if (!$connection) {
       }
 
       actualizarResumenProductos();
+    });
+
+    function limpiarProductos() {
+      tablaProductos.innerHTML =
+        '<tr><td colspan="6" class="text-center text-muted py-4"><i class="fas fa-inbox mr-2"></i>No hay productos agregados</td></tr>';
+      limpiarSeleccionModal();
+      actualizarResumenProductos();
+    }
+
+    botonLimpiar.addEventListener('click', function() {
+      document.getElementById('nombreCliente').value = '';
+      document.getElementById('observaciones').value = '';
+      limpiarProductos();
+    });
+
+    function mostrarErrorRegistro(respuesta) {
+      if (respuesta && respuesta.nro_boleta_pro) {
+        document.getElementById('numeroNota').value = respuesta.nro_boleta_pro;
+      }
+
+      Swal.fire({
+        icon: 'error',
+        title: 'No se pudo registrar la proforma',
+        text: respuesta && respuesta.mensaje
+          ? respuesta.mensaje
+          : 'Ocurrió un error inesperado. Intente nuevamente.'
+      });
+    }
+
+    botonRegistrar.addEventListener('click', function() {
+      const filas = Array.from(tablaProductos.querySelectorAll('tr[data-codigo-producto]'));
+      if (filas.length === 0) {
+        Swal.fire({
+          icon: 'warning',
+          title: 'Agregue productos',
+          text: 'Seleccione al menos un producto antes de registrar la proforma.'
+        });
+        return;
+      }
+
+      const productos = filas.map(function(fila) {
+        return {
+          codigo_producto: fila.dataset.codigoProducto,
+          cantidad: Number(fila.querySelector('.cantidad-producto').value)
+        };
+      });
+
+      if (productos.some(function(producto) {
+        return !Number.isInteger(producto.cantidad) || producto.cantidad < 1;
+      })) {
+        Swal.fire({
+          icon: 'warning',
+          title: 'Cantidad no válida',
+          text: 'Revise las cantidades de los productos seleccionados.'
+        });
+        return;
+      }
+
+      const contenidoBoton = botonRegistrar.innerHTML;
+      botonRegistrar.disabled = true;
+      botonLimpiar.disabled = true;
+      botonRegistrar.innerHTML = '<span class="spinner-border spinner-border-sm mr-2"></span>Registrando...';
+
+      $.ajax({
+        url: 'ajax/proforma.ajax.php',
+        method: 'POST',
+        dataType: 'json',
+        data: {
+          accion: 2,
+          nombre_cliente: document.getElementById('nombreCliente').value,
+          observaciones: document.getElementById('observaciones').value,
+          nro_boleta_pro: document.getElementById('numeroNota').value,
+          fecha_registro: document.getElementById('fechaRegistro').value,
+          productos: JSON.stringify(productos)
+        }
+      }).done(function(respuesta) {
+        if (!respuesta || !respuesta.ok) {
+          mostrarErrorRegistro(respuesta);
+          return;
+        }
+
+        document.getElementById('nombreCliente').value = '';
+        document.getElementById('observaciones').value = '';
+        limpiarProductos();
+        CargarNroProforma();
+
+        Swal.fire({
+          icon: 'success',
+          title: 'Proforma registrada',
+          text: respuesta.mensaje,
+          showCancelButton: true,
+          confirmButtonText: '<i class="fas fa-print mr-2"></i>Imprimir proforma',
+          cancelButtonText: 'Cerrar',
+          reverseButtons: true
+        }).then(function(resultado) {
+          if (resultado.isConfirmed) {
+            const urlImpresion = 'ajax/extensiones/fpdf/proforma.php?codigo=' +
+              encodeURIComponent(respuesta.nro_boleta_pro);
+            window.open(urlImpresion, '_blank');
+          }
+        });
+      }).fail(function(xhr) {
+        mostrarErrorRegistro(xhr.responseJSON);
+      }).always(function() {
+        botonRegistrar.disabled = false;
+        botonLimpiar.disabled = false;
+        botonRegistrar.innerHTML = contenidoBoton;
+      });
     });
 
   });
