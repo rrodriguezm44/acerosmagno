@@ -364,6 +364,29 @@ var Toast = Swal.mixin({
   timer: 3000
 });
 
+function obtenerNroBoletaAgrupado(texto) {
+  var coincidencia = String(texto).match(/Boleta\s*Nro:\s*([^-\s]+)/i);
+  return coincidencia ? coincidencia[1].trim() : '';
+}
+
+function calcularTotalVentas(respuesta) {
+  var ventas = {};
+
+  respuesta.forEach(function(fila) {
+    var grupo = fila[0] || '';
+    var nroBoleta = obtenerNroBoletaAgrupado(grupo);
+
+    if (nroBoleta && !ventas[nroBoleta]) {
+      var total = grupo.match(/Total\s*Venta:\s*Bs\.\s*([0-9]+(?:[.,][0-9]+)?)/i);
+      ventas[nroBoleta] = total ? parseFloat(total[1].replace(',', '.')) : 0;
+    }
+  });
+
+  return Object.keys(ventas).reduce(function(total, nroBoleta) {
+    return total + ventas[nroBoleta];
+  }, 0);
+}
+
 $(document).ready(function() {
 
   let table, ventas_desde, ventas_hasta;
@@ -465,12 +488,7 @@ $(document).ready(function() {
       type: 'POST',
       dataType: 'json',
       "dataSrc": function(respuesta) {
-        //console.log(respuesta);
-        var TotalVenta = 0.00;
-        for (let i = 0; i < respuesta.length; i++) {
-          TotalVenta = parseFloat(respuesta[i][5].replace('Bs. ', '')) + parseFloat(TotalVenta);
-        }
-
+        var TotalVenta = calcularTotalVentas(respuesta);
         $("#totalVenta").html(TotalVenta.toFixed(2));
         return respuesta;
       },
@@ -495,21 +513,17 @@ $(document).ready(function() {
       }).data().each(function(group, i) {
 
         if (last !== group) {
-
-          const data = group.split("-");
-          var nroBoleta = data[0];
-          nroBoleta = nroBoleta.split(":")[1].trim();
-          console.log("🚀 ~ file: administrar_ventas.php ~ line 134 ~ nroBoleta", nroBoleta)
+        var nroBoleta = obtenerNroBoletaAgrupado(group);
 
           $(rows).eq(i).before(
             '<tr class="group">' +
-            '<td colspan="7" class="fs-6 fw-bold fst-italic bg-success text-white"> ' +
-            '  <i nroBoleta = ' + nroBoleta +
-            ' class="fas fa-print fs-6 text-blue mx-2 btnImprimirVenta" style="cursor:pointer;" title="Imprimir Venta"> </i> <i nroBoleta = ' +
+          '<td colspan="8" class="fs-6 fw-bold fst-italic bg-success text-white"> ' +
+          '  <i data-nro-boleta="' + nroBoleta +
+          '" class="fas fa-print fs-6 text-blue mx-2 btnImprimirVenta" style="cursor:pointer;" title="Imprimir Venta"> </i> <i data-nro-boleta="' +
             nroBoleta +
-            ' class="fas fa-edit fs-6 text-warning mx-2 btnEditarVenta" style="cursor:pointer;" title="Editar Venta"></i>' +
-            group + '<i nroBoleta = ' + nroBoleta +
-            ' class="fas fa-trash fs-6 text-danger mx-2 btnEliminarVenta" style="cursor:pointer;" title="Anular|Borrar Venta"></i> ' +
+          '" class="fas fa-edit fs-6 text-warning mx-2 btnEditarVenta" style="cursor:pointer;" title="Editar Venta"></i>' +
+          group + '<i data-nro-boleta="' + nroBoleta +
+          '" class="fas fa-trash fs-6 text-danger mx-2 btnEliminarVenta" style="cursor:pointer;" title="Anular|Borrar Venta"></i> ' +
             '</td>' +
             '</tr>'
           );
@@ -547,7 +561,7 @@ $(document).ready(function() {
   //EVENTO QUE PERMITE IMPRIMIR LA NOTA DE VENTA
   $('#lstVentas tbody').on('click', '.btnImprimirVenta', function() {
 
-    let nroBoleta = $(this).attr("nroBoleta");
+    let nroBoleta = $(this).attr("data-nro-boleta");
     //alert('impresiones' + nroBoleta)
     $.post("ajax/busca_ventas_anuladas.php", {
       nroBoleta
@@ -569,7 +583,7 @@ $(document).ready(function() {
 
   //EVENTO PRA ELIMINAR UNA VENTA
   $('#lstVentas tbody').on('click', '.btnEliminarVenta', function() {
-    let nroBoleta = $(this).attr("nroBoleta");
+    let nroBoleta = $(this).attr("data-nro-boleta");
 
     $.ajax({
       url: "ajax/ventas.ajax.php",
@@ -648,12 +662,7 @@ $(document).ready(function() {
         type: 'POST',
         dataType: 'json',
         "dataSrc": function(respuesta) {
-          //console.log(respuesta);
-          var TotalVenta = 0.00;
-          for (let i = 0; i < respuesta.length; i++) {
-            TotalVenta = parseFloat(respuesta[i][5].replace('Bs. ', '')) + parseFloat(TotalVenta);
-          }
-
+          var TotalVenta = calcularTotalVentas(respuesta);
           $("#totalVenta").html(TotalVenta.toFixed(2));
           return respuesta;
         },
@@ -678,21 +687,17 @@ $(document).ready(function() {
         }).data().each(function(group, i) {
 
           if (last !== group) {
-
-            const data = group.split("-");
-            var nroBoleta = data[0];
-            nroBoleta = nroBoleta.split(":")[1].trim();
-            console.log("🚀 ~ file: administrar_ventas.php ~ line 134 ~ nroBoleta", nroBoleta)
+            var nroBoleta = obtenerNroBoletaAgrupado(group);
 
             $(rows).eq(i).before(
               '<tr class="group">' +
-              '<td colspan="6" class="fs-6 fw-bold fst-italic bg-success text-white"> ' +
-              '  <i nroBoleta = ' + nroBoleta +
-              ' class="fas fa-trash fs-6 text-danger mx-2 btnEliminarVenta" style="cursor:pointer;" title="Anular|Borrar Venta"></i> <i nroBoleta = ' +
+              '<td colspan="8" class="fs-6 fw-bold fst-italic bg-success text-white"> ' +
+              '  <i data-nro-boleta="' + nroBoleta +
+              '" class="fas fa-trash fs-6 text-danger mx-2 btnEliminarVenta" style="cursor:pointer;" title="Anular|Borrar Venta"></i> <i data-nro-boleta="' +
               nroBoleta +
-              ' class="fas fa-edit fs-6 text-warning mx-2 btnEditarVenta" style="cursor:pointer;" title="Editar Venta"></i>' +
-              group + '<i nroBoleta = ' + nroBoleta +
-              ' class="fas fa-print fs-6 text-blue mx-2 btnImprimirVenta" style="cursor:pointer;" title="Imprimir Venta">  ' +
+              '" class="fas fa-edit fs-6 text-warning mx-2 btnEditarVenta" style="cursor:pointer;" title="Editar Venta"></i>' +
+              group + '<i data-nro-boleta="' + nroBoleta +
+              '" class="fas fa-print fs-6 text-blue mx-2 btnImprimirVenta" style="cursor:pointer;" title="Imprimir Venta">  ' +
               '</td>' +
               '</tr>'
             );
@@ -736,7 +741,7 @@ $(document).ready(function() {
 
   $('#lstVentas tbody').on('click', '.btnEditarVenta', function() {
 
-    nroBoleta = $(this).attr("nroBoleta");
+    nroBoleta = $(this).attr("data-nro-boleta");
     $("#modalEditarVenta").modal('show');
     $("#nro_Titventa").html(' | Nro. Boleta: ' + nroBoleta);
 
@@ -843,39 +848,44 @@ function actualizar_datos(id, texto, campo) {
   });
 }
 
-//Evento para actualizar los campos de la tabla detalle de ventas
-$(document).on("blur", ".cantidad", function() {
-  var id = $(this).data("id_cantidad");
-  var cantNew = $(this).text().trim();
+function calcularTotalDetalle(fila) {
+  var cantidad = parseFloat(fila.find('.cantidad-editar').val()) || 0;
+  var precio = parseFloat(fila.find('.precio-editar').val()) || 0;
+  var descuento = parseFloat(fila.find('.descuento-editar').val()) || 0;
+  var total = cantidad * precio * (1 - (descuento / 100));
+  fila.find('.total-editar').text(total.toFixed(2));
+  return total;
+}
 
-  actualizar_datos(id, cantNew, "cantidad");
+$(document).on("input", "#resultv tr", function() {
+  calcularTotalDetalle($(this));
+});
 
-})
+$(document).on("change", ".cantidad-editar", function() {
+  var fila = $(this).closest("tr");
+  actualizar_datos($(this).data("id-cantidad"), $(this).val().trim(), "cantidad");
+  calcularTotalDetalle(fila);
+});
 
-//Evento para actualizar el precio
-$(document).on("blur", ".precio", function() {
-  var id = $(this).data("id_precio");
-  var precioNew = $(this).text().trim();
+$(document).on("change", ".precio-editar", function() {
+  var fila = $(this).closest("tr");
+  actualizar_datos($(this).data("id-precio"), $(this).val().trim(), "precio");
+  calcularTotalDetalle(fila);
+});
 
-  actualizar_datos(id, precioNew, "precio");
-
-})
-
-//Evento para actualizar el descuento porcentual
-$(document).on("blur", ".descuento", function() {
-  var id = $(this).data("id_descuento");
-  var descNew = $(this).text().trim();
-
-  actualizar_datos(id, descNew, "descuento_porcentual");
-
-})
+$(document).on("change", ".descuento-editar", function() {
+  var fila = $(this).closest("tr");
+  actualizar_datos($(this).data("id-descuento"), $(this).val().trim(), "descuento_porcentual");
+  calcularTotalDetalle(fila);
+});
 
 //Evento para insertar registro en la tabla de detalles de la venta
 $(document).on("click", ".btnAgregar", function() {
   var nro_boleta = $("#nro_Titventa").text().replace(' | Nro. Boleta: ', '').trim();
-  var codpro_add = $("#codigo_producto_add").val().trim();
-  var cant_add = $("#cantidad_add").text().trim();
-  var desc_add = $("#descuento_add").text().trim();
+  var producto_id = $("#codigo_producto_add").val();
+  var codpro_add = $("#codigo_producto_add option:selected").data("codigo") || '';
+  var cant_add = $("#cantidad_add").val().trim();
+  var desc_add = $("#descuento_add").val().trim();
 
   // Validar que los campos requeridos no estén vacíos
   if (!codpro_add) {
@@ -899,6 +909,7 @@ $(document).on("click", ".btnAgregar", function() {
     method: 'POST',
     data: {
       'nro_boleta': nro_boleta,
+      'producto_id': producto_id,
       'codpro_add': codpro_add,
       'cant_add': cant_add,
       'desc_add': desc_add
@@ -937,19 +948,19 @@ $(document).on("click", ".btnAgregar", function() {
 
 // Evento para cuando se selecciona un producto, cargar sus datos
 $(document).on('change', '#codigo_producto_add', function() {
-  var selectedProductCode = $(this).val();
+  var selectedProductId = $(this).val();
+  var selectedOption = $(this).find('option:selected');
 
-  if (selectedProductCode) {
-    // Hacer una llamada AJAX para obtener los detalles del producto
+  if (selectedProductId) {
     $.post('ajax/get_producto_detalle.php', {
-      codigo_producto: selectedProductCode
+      producto_id: selectedProductId
     }, function(response) {
       var data = JSON.parse(response);
       if (!data.error) {
-        // Llenar los campos correspondientes con la información del producto
         $('#descripcion_producto_add').text(data.descripcion_producto);
         $('#nombre_categoria_add').text(data.nombre_categoria);
-        $('#precio_add').text(data.precio_venta);
+        $('#precio_add').val(data.precio_venta);
+        calcularTotalNuevoProducto();
       } else {
         console.log('Error al obtener detalles del producto:', data.error);
       }
@@ -961,6 +972,15 @@ $(document).on('change', '#codigo_producto_add', function() {
     $('#precio_add').text('');
   }
 });
+
+function calcularTotalNuevoProducto() {
+  var cantidad = parseFloat($('#cantidad_add').val()) || 0;
+  var precio = parseFloat($('#precio_add').val()) || 0;
+  var descuento = parseFloat($('#descuento_add').val()) || 0;
+  $('#total_add').text((cantidad * precio * (1 - descuento / 100)).toFixed(2));
+}
+
+$(document).on('input', '#cantidad_add, #descuento_add, #precio_add', calcularTotalNuevoProducto);
 
 //Evento para eliminar producto de la tabla de detalle de ventas
 $(document).on("click", ".btnEliminar", function() {

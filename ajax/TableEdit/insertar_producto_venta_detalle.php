@@ -4,6 +4,7 @@ require("../database.php");
 
 // Obtener los datos del formulario
 $nro_boleta = isset($_POST['nro_boleta']) ? mysqli_real_escape_string($connection, $_POST['nro_boleta']) : '';
+$producto_id = isset($_POST['producto_id']) ? (int)$_POST['producto_id'] : 0;
 $codigo_producto = isset($_POST['codpro_add']) ? mysqli_real_escape_string($connection, $_POST['codpro_add']) : '';
 $cantidad = isset($_POST['cant_add']) ? mysqli_real_escape_string($connection, $_POST['cant_add']) : '1';
 $descuento = isset($_POST['desc_add']) ? mysqli_real_escape_string($connection, $_POST['desc_add']) : '0';
@@ -15,8 +16,8 @@ if (empty($nro_boleta)) {
 }
 
 // Validar que se haya proporcionado el código del producto
-if (empty($codigo_producto)) {
-    echo json_encode(array('error' => 'Código de producto es requerido'));
+if ($producto_id <= 0 && empty($codigo_producto)) {
+    echo json_encode(array('error' => 'Producto es requerido'));
     exit;
 }
 
@@ -32,7 +33,8 @@ if (!is_numeric($descuento)) {
 }
 
 // Primero obtener los datos del producto para calcular el precio y total
-$query_producto = "SELECT precio_venta, nombre FROM productos WHERE codigo_producto = '$codigo_producto'";
+$query_producto = "SELECT producto_id, codigo_producto, precio_venta, nombre FROM productos WHERE "
+                . ($producto_id > 0 ? "producto_id = $producto_id" : "codigo_producto = '$codigo_producto'");
 $result_producto = mysqli_query($connection, $query_producto);
 
 if (!$result_producto || mysqli_num_rows($result_producto) == 0) {
@@ -41,6 +43,8 @@ if (!$result_producto || mysqli_num_rows($result_producto) == 0) {
 }
 
 $row_producto = mysqli_fetch_assoc($result_producto);
+$producto_id = (int)$row_producto['producto_id'];
+$codigo_producto = $row_producto['codigo_producto'];
 $precio_unitario = $row_producto['precio_venta'];
 $nombre_producto = $row_producto['nombre'];
 
@@ -51,17 +55,23 @@ $total_con_descuento = $total_sin_descuento * (1 - $descuento_decimal);
 $precio_final = $precio_unitario * (1 - $descuento_decimal);
 
 // Consultar la categoría del producto
-$query_categoria = "SELECT c.nombre as nombre_categoria 
-                   FROM productos p 
-                   INNER JOIN categorias c ON p.categoria_id = c.categoria_id 
-                   WHERE p.codigo_producto = '$codigo_producto'";
+$query_categoria = "SELECT c.nombre as nombre_categoria
+                   FROM productos p
+                   LEFT JOIN categorias c ON p.categoria_id = c.categoria_id
+                   WHERE p.producto_id = $producto_id";
 $result_categoria = mysqli_query($connection, $query_categoria);
-$row_categoria = mysqli_fetch_assoc($result_categoria);
-$nombre_categoria = $row_categoria['nombre_categoria'];
+$row_categoria = $result_categoria ? mysqli_fetch_assoc($result_categoria) : null;
+$nombre_categoria = $row_categoria ? $row_categoria['nombre_categoria'] : '';
+
+// Obtener la venta para conservar la relación por producto y venta
+$query_venta = "SELECT venta_id FROM ventas WHERE nro_boleta = '$nro_boleta' LIMIT 1";
+$result_venta = mysqli_query($connection, $query_venta);
+$venta_row = $result_venta ? mysqli_fetch_assoc($result_venta) : null;
+$venta_id = $venta_row ? (int)$venta_row['venta_id'] : 0;
 
 // Insertar el nuevo detalle de venta
-$query_insert = "INSERT INTO detalle_ventas (nro_boleta, codigo_producto, cantidad, total_producto, codProducto, precio, descuento_porcentual) 
-                 VALUES ('$nro_boleta', '$codigo_producto', '$cantidad', '$total_con_descuento', '0', '$precio_final', '$descuento')";
+$query_insert = "INSERT INTO detalle_ventas (nro_boleta, codigo_producto, producto_id, venta_id, cantidad, total_producto, codProducto, precio, descuento_porcentual)
+                 VALUES ('$nro_boleta', '$codigo_producto', $producto_id, $venta_id, '$cantidad', '$total_con_descuento', '$producto_id', '$precio_unitario', '$descuento')";
 
 $result_insert = mysqli_query($connection, $query_insert);
 
@@ -84,8 +94,9 @@ $query = "SELECT dv.detalle_venta_id,
                 dv.descuento_porcentual as descuento_porcentual,                            
                 round(dv.total_producto,2) as total_venta 
                 FROM detalle_ventas dv 
-                inner join productos p on dv.codigo_producto = p.codigo_producto
-                inner join categorias c on c.categoria_id = p.categoria_id
+                left join productos p on p.producto_id = dv.producto_id
+                                      or p.codigo_producto = dv.codigo_producto
+                left join categorias c on c.categoria_id = p.categoria_id
           where nro_boleta = '$nro_boleta' ORDER BY dv.detalle_venta_id";
 
 $result = mysqli_query($connection, $query);
@@ -100,21 +111,21 @@ while ($row1 = mysqli_fetch_assoc($result)) {
               <td>" . $row1['codigo_producto'] . "</td>
               <td>" . $row1['nombre_categoria'] . "</td>
               <td>" . $row1['descripcion_producto'] . "</td>
-              <td class='cantidad' data-id_cantidad='" . $row1['detalle_venta_id'] . "' contenteditable>" . $row1['cantidad'] . "</td>
-              <td class='precio' data-id_precio='" . $row1['detalle_venta_id'] . "' contenteditable>" . $row1['precio'] . "</td>
-              <td class='descuento' data-id_descuento='" . $row1['detalle_venta_id'] . "' contenteditable>" . $row1['descuento_porcentual'] . "</td>
-              <td>" . $row1['total_venta'] . "</td>
+              <td><input type='number' min='0.01' step='0.01' class='form-control form-control-sm cantidad-editar' data-id-cantidad='" . $row1['detalle_venta_id'] . "' value='" . $row1['cantidad'] . "'></td>
+              <td><input type='number' min='0' step='0.01' class='form-control form-control-sm precio-editar' data-id-precio='" . $row1['detalle_venta_id'] . "' value='" . $row1['precio'] . "'></td>
+              <td><input type='number' min='0' max='100' step='0.01' class='form-control form-control-sm descuento-editar' data-id-descuento='" . $row1['detalle_venta_id'] . "' value='" . $row1['descuento_porcentual'] . "'></td>
+              <td class='total-editar text-right'>" . $row1['total_venta'] . "</td>
               <td><button class='btnEliminar btn-danger' data-id_codigo='" . $row1['detalle_venta_id'] . "'>Eliminar</button></td>
             </tr>";
 }
 
 // Obtener lista de productos para el select
-$query_productos = "SELECT codigo_producto, nombre FROM productos ORDER BY nombre";
+$query_productos = "SELECT producto_id, codigo_producto, nombre, stock, precio_venta FROM productos WHERE estado = 1 ORDER BY nombre";
 $result_productos = mysqli_query($connection, $query_productos);
 
 $productos_options = "<option value=''>Seleccione un producto...</option>";
 while ($prod = mysqli_fetch_assoc($result_productos)) {
-  $productos_options .= "<option value='" . $prod['codigo_producto'] . "'>" . $prod['codigo_producto'] . " - " . $prod['nombre'] . "</option>";
+  $productos_options .= "<option value='" . $prod['producto_id'] . "' data-codigo='" . htmlspecialchars($prod['codigo_producto'], ENT_QUOTES) . "' data-precio='" . htmlspecialchars($prod['precio_venta'], ENT_QUOTES) . "'>" . htmlspecialchars($prod['codigo_producto'] . " - " . $prod['nombre'] . " - Stock: " . $prod['stock'], ENT_QUOTES) . "</option>";
 }
 
 $html .= "
@@ -128,10 +139,10 @@ $html .= "
             </td>
             <td id='nombre_categoria_add'></td>
             <td id='descripcion_producto_add'></td>
-            <td id='cantidad_add' contenteditable class='bg-light-green'></td>
-            <td id='precio_add'></td>
-            <td id='descuento_add' contenteditable class='bg-light-green'></td>
-            <td></td>
+            <td><input type='number' id='cantidad_add' min='0.01' step='0.01' value='1' class='form-control form-control-sm bg-light-green'></td>
+            <td><input type='number' id='precio_add' min='0' step='0.01' value='0' class='form-control form-control-sm bg-light-green' readonly></td>
+            <td><input type='number' id='descuento_add' min='0' max='100' step='0.01' value='0' class='form-control form-control-sm bg-light-green'></td>
+            <td id='total_add' class='text-right'>0.00</td>
             <td><button class='btnAgregar btn-success'>Agregar</button></td>
           </tr>";
 

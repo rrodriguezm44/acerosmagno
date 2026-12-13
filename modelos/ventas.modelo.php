@@ -86,6 +86,7 @@ class VentasModelo
                                                             codProducto, 
                                                             precio, 
                                                             descuento_porcentual, 
+                                                            producto_id,
                                                             venta_id) 
                                   VALUES(:nro_boleta,
                                           :codigo_producto,
@@ -94,6 +95,7 @@ class VentasModelo
                                           :cod_producto,
                                           :precio,
                                           :descuento,
+                                          :producto_id,
                                           :id_venta)");
 
           $stmt->bindParam(":nro_boleta", $nro_boleta, PDO::PARAM_STR);
@@ -103,6 +105,7 @@ class VentasModelo
           $stmt->bindParam(":cod_producto", $listaProductos[3], PDO::PARAM_INT);
           $stmt->bindParam(":precio", $listaProductos[4], PDO::PARAM_STR);
           $stmt->bindParam(":descuento", $listaProductos[5], PDO::PARAM_STR);
+          $stmt->bindParam(":producto_id", $listaProductos[3], PDO::PARAM_INT);
           $stmt->bindParam(":id_venta", $id_venta_inserted, PDO::PARAM_INT);
 
           if ($stmt->execute()) {
@@ -112,10 +115,10 @@ class VentasModelo
             $concepto = 'VENTAS';
 
             $stmt = $dbh->prepare("call prc_registrar_kardex_ventas (:codigo_producto,
-                                                                     upper(:concepto),
-                                                                     upper(:comprobante),
-                                                                     :cantidad_venta,
-                                                                     :precio_venta)");
+                                                                  upper(:concepto),
+                                                                  upper(:comprobante),
+                                                                  :cantidad_venta,
+                                                                  :precio_venta)");
 
             $stmt->bindParam(":codigo_producto", $listaProductos[0], PDO::PARAM_STR);
             $stmt->bindParam(":concepto", $concepto, PDO::PARAM_STR);
@@ -165,8 +168,8 @@ class VentasModelo
                                             inner join productos p on dv.codigo_producto = p.codigo_producto
                                             -- inner join ventas v on cast(v.nro_boleta as integer) = cast(dv.nro_boleta as integer)
                                             inner join ventas v on v.nro_boleta = dv.nro_boleta
-                                            inner join categorias c on c.categoria_id = p.categoria_id
-                                            inner join clientes ci on v.cliente_id = ci.cliente_id
+                                            left join categorias c on c.categoria_id = p.categoria_id
+                                            left join clientes ci on v.cliente_id = ci.cliente_id
                                       where DATE(v.fecha_venta) >= date(:fechaDesde) and DATE(v.fecha_venta) <= date(:fechaHasta)
                                       " . ($idPerfil == 2 ? "AND v.usuarioID = :idUsuario" : "") . "
                                       order by dv.nro_boleta desc");
@@ -180,7 +183,7 @@ class VentasModelo
 
       $stmt->execute();
 
-      return $stmt->fetchAll();
+      return $stmt->fetchAll(PDO::FETCH_NUM);
     } catch (Exception $e) {
       return 'Excepción capturada: ' .  $e->getMessage() . "\n";
     }
