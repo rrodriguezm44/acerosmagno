@@ -104,6 +104,90 @@ class ProformasControlador
     );
   }
 
+  static public function ctrListarProformas()
+  {
+    return ProformasModelo::mdlListarProformas();
+  }
+
+  static public function ctrObtenerDetalleProforma($nroBoleta)
+  {
+    if (!is_string($nroBoleta) || !preg_match('/^\d{8}$/', $nroBoleta)) {
+      throw new InvalidArgumentException("El número de proforma no es válido.");
+    }
+
+    return ProformasModelo::mdlObtenerDetalleProforma($nroBoleta);
+  }
+
+  static public function ctrListarProductosProforma()
+  {
+    return ProformasModelo::mdlListarProductosProforma();
+  }
+
+  static public function ctrActualizarDetalleProforma($detalleId, $codigoProducto, $cantidad, $precio)
+  {
+    if (!is_scalar($detalleId)) {
+      throw new InvalidArgumentException("El detalle de la proforma no es válido.");
+    }
+
+    $detalleId = filter_var($detalleId, FILTER_VALIDATE_INT);
+    if ($detalleId === false || $detalleId <= 0) {
+      throw new InvalidArgumentException("El detalle de la proforma no es válido.");
+    }
+
+    if ($codigoProducto !== null) {
+      if (!is_scalar($codigoProducto) || trim((string)$codigoProducto) === '') {
+        throw new InvalidArgumentException("El código de producto ingresado no es válido.");
+      }
+      $codigoProducto = trim((string)$codigoProducto);
+    }
+
+    if ($cantidad !== null) {
+      if (!is_scalar($cantidad)) {
+        throw new InvalidArgumentException("La cantidad ingresada no es válida.");
+      }
+      $cantidad = filter_var($cantidad, FILTER_VALIDATE_INT);
+      if ($cantidad === false || $cantidad <= 0) {
+        throw new InvalidArgumentException("La cantidad ingresada no es válida.");
+      }
+    }
+
+    if ($precio !== null) {
+      if (!is_scalar($precio) || !is_numeric($precio) || !is_finite((float)$precio) || (float)$precio < 0) {
+        throw new InvalidArgumentException("El precio ingresado no es válido.");
+      }
+      $precio = (float)$precio;
+    }
+
+    if ($codigoProducto === null && $cantidad === null && $precio === null) {
+      throw new InvalidArgumentException("Debe modificar al menos un campo del detalle.");
+    }
+
+    return ProformasModelo::mdlActualizarDetalleProforma($detalleId, $codigoProducto, $cantidad, $precio);
+  }
+
+  static public function ctrInhabilitarProforma($nroBoleta)
+  {
+    if (!is_string($nroBoleta) || !preg_match('/^\d{8}$/', $nroBoleta)) {
+      throw new InvalidArgumentException("El número de proforma no es válido.");
+    }
+
+    return ProformasModelo::mdlInhabilitarProforma($nroBoleta);
+  }
+
+  static public function ctrExtenderNotaVenta($nroBoleta, $usuarioId)
+  {
+    if (!is_string($nroBoleta) || !preg_match('/^\d{8}$/', $nroBoleta)) {
+      throw new InvalidArgumentException("El número de proforma no es válido.");
+    }
+
+    $usuarioId = filter_var($usuarioId, FILTER_VALIDATE_INT);
+    if ($usuarioId === false || $usuarioId <= 0) {
+      throw new InvalidArgumentException("La sesión de usuario no es válida.");
+    }
+
+    return ProformasModelo::mdlExtenderNotaVenta($nroBoleta, $usuarioId);
+  }
+
   // static public function ctrRegistrarVenta($datos, $nro_boleta, $total_venta, $descripcion_venta, $id_cliente, $vendedor, $obs_venta, $fechaEntrega, $tipoPago, $docVenta, $usuarioID)
   // {
 

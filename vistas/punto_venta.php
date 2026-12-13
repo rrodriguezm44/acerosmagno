@@ -23,9 +23,9 @@ if (!$connection) {
   $resultadoProductos = mysqli_query(
     $connection,
     "SELECT codigo_producto, nombre, stock, precio_venta
-     FROM productos
-     WHERE stock > 0
-     ORDER BY nombre"
+    FROM productos
+    WHERE stock > 0
+    ORDER BY nombre"
   );
 
   if ($resultadoProductos === false) {
@@ -275,9 +275,9 @@ if (!$connection) {
     }
 
     function sincronizarChecksModal() {
-      const checkboxes = dataTableProductos
-        ? dataTableProductos.$('.producto-modal-check')
-        : $(modalProductos).find('.producto-modal-check');
+      const checkboxes = dataTableProductos ?
+        dataTableProductos.$('.producto-modal-check') :
+        $(modalProductos).find('.producto-modal-check');
 
       checkboxes.each(function() {
         this.checked = seleccionProductos.has(this.value);
@@ -294,7 +294,9 @@ if (!$connection) {
     if (tablaListado && $.fn.DataTable) {
       dataTableProductos = $(tablaListado).DataTable({
         pageLength: 10,
-        order: [[2, 'asc']],
+        order: [
+          [2, 'asc']
+        ],
         columnDefs: [{
           targets: 0,
           orderable: false,
@@ -515,9 +517,9 @@ if (!$connection) {
       Swal.fire({
         icon: 'error',
         title: 'No se pudo registrar la proforma',
-        text: respuesta && respuesta.mensaje
-          ? respuesta.mensaje
-          : 'Ocurrió un error inesperado. Intente nuevamente.'
+        text: respuesta && respuesta.mensaje ?
+          respuesta.mensaje :
+          'Ocurrió un error inesperado. Intente nuevamente.'
       });
     }
 
@@ -540,8 +542,8 @@ if (!$connection) {
       });
 
       if (productos.some(function(producto) {
-        return !Number.isInteger(producto.cantidad) || producto.cantidad < 1;
-      })) {
+          return !Number.isInteger(producto.cantidad) || producto.cantidad < 1;
+        })) {
         Swal.fire({
           icon: 'warning',
           title: 'Cantidad no válida',

@@ -3,73 +3,59 @@
   <div class="container-fluid">
     <div class="row mb-2">
       <div class="col-sm-6">
-        <h2 class="m-0 fw-bold">Administrar Ofertas</h2>
-      </div><!-- /.col -->
+        <h2 class="m-0 fw-bold">Administrar Ofertas | Proformas</h2>
+      </div>
       <div class="col-sm-6">
         <ol class="breadcrumb float-sm-right">
           <li class="breadcrumb-item"><a href="index.php">Inicio</a></li>
           <li class="breadcrumb-item active">Administrar Ofertas</li>
         </ol>
-      </div><!-- /.col -->
-    </div><!-- /.row -->
-  </div><!-- /.container-fluid -->
+      </div>
+    </div>
+  </div>
 </div>
-<!-- /.content-header -->
 
 <div class="content">
-
-  <div class="col-12 ">
-
+  <div class="col-12">
     <div class="row">
-
-      <!--LISTADO DE BOLETAS -->
       <div class="col-md-12">
         <table id="tbl_ofertas" class="table table-info w-100 shadow border border-secondary">
           <thead class="text-center">
-            <th></th>
-            <th>Id</th>
-            <th>Nro. Oferta</th>
-            <th>Id Proveedor</th>
-            <th>Proveedor</th>
-            <th>Fec. Inicio</th>
-            <th>Fec. Final</th>
-            <th>Codigo</th>
-            <th>Descripcion</th>
-            <th>Unidad Medida</th>
-            <th>Id Categoria</th>
-            <th>Categoria</th>
-            <th>Fec. Registro</th>
-            <th>Total Oferta</th>
-            <th>Estado</th>
+            <tr>
+              <th>Acciones</th>
+              <th>Id</th>
+              <th>Nro. Proforma</th>
+              <th>Cliente</th>
+              <th>Vendedor</th>
+              <th>Fec. Registro</th>
+              <th>Total Proforma (Bs.)</th>
+              <th>Estado</th>
+            </tr>
           </thead>
         </table>
       </div>
-
     </div>
-
   </div>
+</div>
 
-</div> <!-- //fin content -->
-
-<!-- Modal -->
-<div class="modal fade" id="modalEditarOferta" tabindex="-1" role="dialog" aria-labelledby="modelTitleId"
+<div class="modal fade" id="modalEditarOferta" tabindex="-1" role="dialog" aria-labelledby="modalEditarProformaLabel"
   aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered modal-xl " role="document">
+  <div class="modal-dialog modal-dialog-centered modal-xl" role="document">
     <div class="modal-content">
-
       <div class="modal-header">
-        <h5 class="modal-title fw-bold">Editar Oferta</h5>
+        <h5 class="modal-title fw-bold" id="modalEditarProformaLabel">
+          Editar Proforma <span id="lblNroProforma"></span>
+        </h5>
         <button type="button" class="close" data-dismiss="modal" aria-label="Close" id="btnCerrarModal">
           <span aria-hidden="true">&times;</span>
         </button>
       </div>
-
       <div class="modal-body">
         <table id="tblDetalleOferta" class="table table-bordered table-striped w-100">
           <thead>
             <tr>
               <th>Id</th>
-              <th>Boleta</th>
+              <th>Nro. Proforma</th>
               <th>Cod. Producto</th>
               <th>Categoria</th>
               <th>Producto</th>
@@ -81,10 +67,9 @@
           <tbody></tbody>
         </table>
         <div class="card-footer pb-0">
-          <h4 class="float-right">Total Oferta Bs. <span id="spnTotalOferta">0.00</span></h4>
+          <h4 class="float-right">Total Proforma Bs. <span id="spnTotalProforma">0.00</span></h4>
         </div>
       </div>
-
       <div class="modal-footer">
         <button type="button" class="btn btn-secondary" data-dismiss="modal" id="btnCloseModal">Cerrar</button>
       </div>
@@ -92,342 +77,384 @@
   </div>
 </div>
 
-<!-- <script src="//datatables.net/download/build/nightly/jquery.dataTables.js"></script> -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/datatables/1.10.21/js/jquery.dataTables.min.js"></script>
-<script src="https://markcell.github.io/jquery-tabledit/assets/js/tabledit.min.js"></script>
-<!-- <script src="../vistas/assets/plugins/jquery-tabledit/jquery.tabledit.min.js"></script> -->
-
+<script src="vistas/assets/plugins/jquery-tabledit/jquery.tabledit.min.js"></script>
 
 <script>
-  let itemProducto = 1;
+  let tablaProformas;
+  let tablaDetalleProforma;
+  let nroProformaActual = '';
+  let tableditActivo = false;
+  let productosEditables = [];
+  const ToastProforma = Swal.mixin({
+    toast: true,
+    position: 'top',
+    showConfirmButton: false,
+    timer: 3000
+  });
 
   $(document).ready(function() {
+    fnc_CargarDataTableProformas();
 
-    fnc_CargarDataTableListadoCompras();
-
-    $('#tbl_ofertas tbody').on('click', '.btnConfirmarOferta', function() {
-      fnc_ConfirmarOferta($("#tbl_ofertas").DataTable().row($(this).parents('tr')).data());
-    })
-
-    $('#tbl_ofertas tbody').on('click', '.btnEditarOferta', function() {
-      fnc_EditarOferta($("#tbl_ofertas").DataTable().row($(this).parents('tr')).data());
+    $('#tbl_ofertas tbody').on('click', '.btnMostrarProforma', function() {
+      const data = tablaProformas.row($(this).closest('tr')).data();
+      if (data) {
+        fnc_MostrarProforma(data);
+      }
     });
 
-  }); //fin de ready
+    $('#tbl_ofertas tbody').on('click', '.btnInhabilitarProforma', function() {
+      const data = tablaProformas.row($(this).closest('tr')).data();
+      if (data) {
+        fnc_InhabilitarProforma(data);
+      }
+    });
 
-  /*===================================================================*/
-  //CARGAR DATATABLE DE PRODUCTOS A COMPRAR
-  /*===================================================================*/
-  function fnc_CargarDataTableListadoCompras() {
+    $('#btnCerrarModal, #btnCloseModal').on('click', function() {
+      $('#modalEditarOferta').modal('hide');
+    });
 
-    //alert('cargando datatable ofertas')
+    $('#modalEditarOferta').on('shown.bs.modal', function() {
+      if (tablaDetalleProforma) {
+        tablaDetalleProforma.columns.adjust();
+      }
+    });
+  });
 
-    /* if ($.fn.DataTable.isDataTable('#tbl_ofertas')) {
-      $('#tbl_ofertas').DataTable().destroy();
-    }
-    $('#tbl_ofertas tbody').empty(); */
-
-    try {
-      const dtInstance = $('#tbl_ofertas').DataTable();
-      dtInstance.clear().destroy();
-    } catch (e) {
-      console.error('Error en destrucción:', e);
-    } finally {
-      $('#tbl_ofertas').closest('.dataTables_wrapper').remove();
-      $('#tbl_ofertas tbody').empty().off();
-    }
-
-    $("#tbl_ofertas").DataTable({
+  function fnc_CargarDataTableProformas() {
+    tablaProformas = $('#tbl_ofertas').DataTable({
       dom: 'Bfrtip',
       buttons: [{
-        extend: 'excel',
-        title: function() {
-          var printTitle = 'LISTADO DE OFERTAS';
-          return printTitle
-        }
-      }, 'pageLength'],
-      scrollX: true,
-      scrollCollapse: true,
-      fixedColumns: {
-        left: 2,
-        right: 1
-      },
-      initComplete: function() {
-        this.api().columns.adjust();
-      },
-      ajax: {
-        url: "ajax/admOfertas.ajax.php",
-        dataSrc: '',
-        type: "POST",
-        data: {
-          'accion': 'obtener_ofertas'
-        },
-      },
-      columnDefs: [{
-          "className": "dt-center",
-          "targets": "_all"
+          extend: 'excelHtml5',
+          title: 'LISTADO DE PROFORMAS',
+          exportOptions: {
+            columns: [2, 3, 4, 5, 6, 7]
+          }
         },
         {
-          targets: [1, 3, 10],
+          extend: 'pdfHtml5',
+          title: 'LISTADO DE PROFORMAS',
+          orientation: 'landscape',
+          pageSize: 'LEGAL',
+          exportOptions: {
+            columns: [2, 3, 4, 5, 6, 7]
+          }
+        },
+        'pageLength'
+      ],
+      scrollX: true,
+      scrollCollapse: true,
+      order: [
+        [2, 'desc']
+      ],
+      ajax: {
+        url: 'ajax/proforma.ajax.php',
+        type: 'POST',
+        data: {
+          accion: 'listar_proformas'
+        },
+        dataSrc: 'data'
+      },
+      columns: [{
+          data: null,
+          defaultContent: ''
+        },
+        {
+          data: 'id'
+        },
+        {
+          data: 'nro_boleta_pro'
+        },
+        {
+          data: 'nombre_cliente'
+        },
+        {
+          data: 'vendedor'
+        },
+        {
+          data: 'fecha_registro'
+        },
+        {
+          data: 'total_proforma',
+          render: function(value, type) {
+            return type === 'display' ? Number(value).toFixed(2) : value;
+          }
+        },
+        {
+          data: 'estado_texto'
+        }
+      ],
+      columnDefs: [{
+          targets: [0, 1],
+          orderable: false
+        },
+        {
+          targets: 1,
           visible: false
         },
         {
-          targets: 14,
-          createdCell: function(td, cellData, rowData, row, col) {
+          targets: 0,
+          createdCell: function(td, cellData, rowData) {
+            const actions = $('<div class="text-nowrap text-center"></div>');
+            actions.append(
+              $('<button type="button" class="btn btn-link btnMostrarProforma p-1" title="Previsualizar proforma"></button>')
+              .append('<i class="fas fa-eye fs-5 text-primary"></i>')
+            );
 
-            if (rowData[14] == 'CONFIRMADO') {
-              $(td).html('<span class="bg-success px-2 py-1 rounded-pill fw-bold"> ' + rowData[14] + ' </span>')
+            if (Number(rowData.estado) === 1) {
+              actions.append(
+                $('<button type="button" class="btn btn-link btnInhabilitarProforma p-1" title="Inhabilitar proforma"></button>')
+                .append('<i class="far fa-trash-alt fs-5 text-danger"></i>')
+              );
             }
 
-            if (rowData[14] == 'REGISTRADO') {
-              $(td).html('<span class="bg-warning px-2 py-1 rounded-pill fw-bold text-white"> ' + rowData[14] +
-                ' </span>')
-            }
+            $(td).empty().append(actions);
           }
         },
         {
-          targets: 0,
-          orderable: false,
-          createdCell: function(td, cellData, rowData, row, col) {
-
-            if (rowData[14] != 'CONFIRMADO') {
-              $(td).html("<center>" +
-                "<span class='btnMostrarOferta   px-1' style='cursor:pointer;' data-bs-toggle='tooltip' data-bs-placement='top' title='Mostrar Oferta'>" +
-                "<i class='fas fa-eye fs-5 text-primary'></i>" +
-                "</span>" +
-                "<span class='btnEditarOferta   px-1' style='cursor:pointer;' data-bs-toggle='tooltip' data-bs-placement='top' title='Editar Oferta'>" +
-                "<i class='fas fa-edit fs-5 text-warning'></i>" +
-                "</span>" +
-                "<span class='btnConfirmarOferta  px-1' style='cursor:pointer;' data-bs-toggle='tooltip' data-bs-placement='top' title='Confirmar Oferta / Actualizar Stock'>" +
-                "<i class='fas fa-check-double fs-5 text-success'></i>" +
-                "</span>" +
-                "</center>");
-            } else {
-              $(td).html("<center>" +
-                "<span class='btnMostrarOferta   px-1' style='cursor:pointer;' data-bs-toggle='tooltip' data-bs-placement='top' title='Mostrar Oferta'>" +
-                "<i class='fas fa-eye fs-5 text-info'></i>" +
-                "</span>" +
-                "</center>");
-            }
-
+          targets: 7,
+          createdCell: function(td, cellData, rowData) {
+            const estadoClass = Number(rowData.estado) === 1 ?
+              'bg-warning text-white' :
+              (Number(rowData.estado) === 2 ? 'bg-success' : 'bg-secondary');
+            $(td).empty().append(
+              $('<span></span>').addClass(estadoClass + ' px-2 py-1 rounded-pill fw-bold').text(cellData)
+            );
           }
         },
+        {
+          targets: '_all',
+          className: 'dt-center'
+        }
       ],
       language: {
-        "sProcessing": "Procesando...",
-        "sLengthMenu": "Mostrar _MENU_ registros",
-        "sZeroRecords": "No se encontraron resultados",
-        "sEmptyTable": "Ningún dato disponible en esta tabla",
-        "sInfo": "Mostrando registros del _START_ al _END_ de un total de _TOTAL_ registros",
-        "sInfoEmpty": "Mostrando registros del 0 al 0 de un total de 0 registros",
-        "sInfoFiltered": "(filtrado de un total de _MAX_ registros)",
-        "sInfoPostFix": "",
-        "sSearch": "Buscar:",
-        "sUrl": "",
-        "sInfoThousands": ",",
-        "sLoadingRecords": "Cargando...",
-        "oPaginate": {
-          "sFirst": "Primero",
-          "sLast": "Último",
-          "sNext": "Siguiente",
-          "sPrevious": "Anterior"
-        },
-        "oAria": {
-          "sSortAscending": ": Activar para ordenar la columna de manera ascendente",
-          "sSortDescending": ": Activar para ordenar la columna de manera descendente"
+        processing: 'Procesando...',
+        lengthMenu: 'Mostrar _MENU_ registros',
+        zeroRecords: 'No se encontraron resultados',
+        emptyTable: 'Ninguna proforma disponible',
+        info: 'Mostrando registros del _START_ al _END_ de un total de _TOTAL_ registros',
+        infoEmpty: 'Mostrando registros del 0 al 0 de un total de 0 registros',
+        infoFiltered: '(filtrado de un total de _MAX_ registros)',
+        search: 'Buscar:',
+        loadingRecords: 'Cargando...',
+        paginate: {
+          first: 'Primero',
+          last: 'Último',
+          next: 'Siguiente',
+          previous: 'Anterior'
         }
       }
     });
   }
 
-  /*==========================================================================================================================================
-  C O N F I R M A R   C O M P R A
-  *=========================================================================================================================================*/
-  /* function fnc_ConfirmarOferta(data) {
-    console.log("🚀 ~ file: compras.php:1831 ~ fnc_ConfirmarCompra ~ data:", data)
+  function fnc_MostrarProforma(data) {
+    const url = 'ajax/extensiones/fpdf/proforma.php?codigo=' +
+      encodeURIComponent(data.nro_boleta_pro);
+    window.open(url, '_blank');
+  }
 
-    Swal.fire({
-      title: 'Está seguro(a) de confirmar la Oferta?',
-      icon: 'warning',
-      showCancelButton: true,
-      confirmButtonColor: '#3085d6',
-      cancelButtonColor: '#d33',
-      confirmButtonText: 'Si, deseo confirmarla!',
-      cancelButtonText: 'Cancelar',
-    }).then((result) => {
-
-      if (result.isConfirmed) {
-
-        /* var formData = new FormData();
-        formData.append('accion', 'confirmar_oferta');
-        formData.append('serie', data["7"]);
-        formData.append('correlativo', data["8"]);
-        formData.append('id_compra', data["1"]);
-
-        response = SolicitudAjax('ajax/compras.ajax.php', 'POST', formData);
-        console.log("🚀 ~ file: compras.php:2033 ~ fnc_ConfirmarCompra ~ response:", response)
-
-        Swal.fire({
-          position: 'top-center',
-          icon: response.tipo_msj,
-          title: response.msj,
-          showConfirmButton: true
-        })
-
-        fnc_CargarDataTableListadoCompras(); 
-
-      }
-    })
-  }*/
-
-
-  /*==========================================================================================================================================
-  C A R G A R   D A T O S   P A R A   E D I C I O N
-  *=========================================================================================================================================*/
-  function fnc_EditarOferta(data) {
-
-    console.log("🚀 ~ file: compras.php:1831 ~ fnc_EditarCompra ~ data:", data)
-    nroBoletaOferta = data["1"];
+  function fnc_EditarProforma(data) {
+    nroProformaActual = String(data.nro_boleta_pro);
+    tableditActivo = false;
+    $('#lblNroProforma').text(nroProformaActual);
+    $('#spnTotalProforma').text('0.00');
 
     if ($.fn.DataTable.isDataTable('#tblDetalleOferta')) {
       $('#tblDetalleOferta').DataTable().destroy();
     }
-
     $('#tblDetalleOferta tbody').empty();
 
-    $('#tblDetalleOferta').DataTable({
+    tablaDetalleProforma = $('#tblDetalleOferta').DataTable({
       columns: [{
-          data: 'detalle_oferta_id'
+          data: 0
         },
         {
-          data: 'nro_oferta'
+          data: 1
         },
         {
-          data: 'codigo_producto'
+          data: 2
         },
         {
-          data: 'nombre_categoria'
+          data: 3
         },
         {
-          data: 'producto'
+          data: 4
         },
         {
-          data: 'cantidad'
+          data: 5
         },
         {
-          data: 'precio'
+          data: 6
         },
         {
-          data: 'total'
+          data: 7
         }
       ],
       processing: true,
-      serverSide: true,
       paging: false,
+      searching: false,
+      info: false,
       ajax: {
-        url: 'ajax/EditTable/obtener_detalle_oferta.php',
+        url: 'ajax/proforma.ajax.php',
         type: 'POST',
-        dataType: 'json',
-        data: {
-          'nro_oferta': nroBoletaOferta
+        data: function(request) {
+          request.accion = 'detalle_proforma';
+          request.nro_boleta_pro = nroProformaActual;
         },
-        "dataSrc": function(output) {
-
-          console.log("~ file: administrar_ventas.php ~ line 475 ~ $ ~ output", output)
-
-          var TotalOferta = 0.00;
-
-          for (let i = 0; i < output["data"].length; i++) {
-            TotalOferta = (parseFloat(output["data"][i][6]) + parseFloat(TotalOferta)).toFixed(2);
-          }
-
-          $("#spnTotalOferta").html(TotalOferta);
-
-          return output["data"];
+        dataSrc: function(response) {
+          productosEditables = response.productos;
+          const total = response.data.reduce(function(sum, row) {
+            return sum + (Number(row[7]) || 0);
+          }, 0);
+          $('#spnTotalProforma').text(total.toFixed(2));
+          return response.data;
         }
       },
       language: {
-        "sProcessing": "Procesando...",
-        "sLengthMenu": "Mostrar _MENU_ registros",
-        "sZeroRecords": "No se encontraron resultados",
-        "sEmptyTable": "Ningún dato disponible en esta tabla",
-        "sInfo": "Mostrando registros del _START_ al _END_ de un total de _TOTAL_ Registros",
-        "sInfoEmpty": "Mostrando registros del 0 al 0 de un total de 0 registros",
-        "sInfoFiltered": "(filtrado de un total de _MAX_ registros)",
-        "sInfoPostFix": "",
-        "sSearch": "Buscar:",
-        "sUrl": "",
-        "sInfoThousands": ",",
-        "sLoadingRecords": "Cargando...",
-        "oPaginate": {
-          "sFirst": "Primero",
-          "sLast": "Último",
-          "sNext": "Siguiente",
-          "sPrevious": "Anterior"
-        },
-        "oAria": {
-          "sSortAscending": ": Activar para ordenar la columna de manera ascendente",
-          "sSortDescending": ": Activar para ordenar la columna de manera descendente"
+        processing: 'Procesando...',
+        zeroRecords: 'La proforma no tiene productos',
+        emptyTable: 'La proforma no tiene productos'
+      },
+      drawCallback: function() {
+        if (
+          tableditActivo ||
+          productosEditables.length === 0 ||
+          tablaDetalleProforma.rows().count() === 0
+        ) {
+          return;
         }
+        if (!$.fn.Tabledit) {
+          ToastProforma.fire({
+            icon: 'error',
+            title: 'No se pudo cargar el editor de proformas.'
+          });
+          return;
+        }
+        tableditActivo = true;
+        $('#tblDetalleOferta').Tabledit({
+          url: 'ajax/proforma.ajax.php',
+          dataType: 'json',
+          columns: {
+            identifier: [0, 'detalle_proforma_id'],
+            editable: [
+              [4, 'codigo_producto', '{"0":"0"}'],
+              [5, 'cantidad'],
+              [6, 'precio']
+            ]
+          },
+          deleteButton: false,
+          restoreButton: false,
+          buttons: {
+            edit: {
+              class: 'btn btn-sm btn-default',
+              html: '<i class="fas fa-edit text-warning fs-6"></i>',
+              action: 'edit'
+            }
+          },
+          onDraw: function() {
+            $('#tblDetalleOferta .tabledit-edit-button')
+              .prop('disabled', true)
+              .addClass('disabled')
+              .attr('aria-disabled', 'true')
+              .attr('title', 'Edición de detalle deshabilitada');
+
+            $('#tblDetalleOferta tbody tr').each(function() {
+              const detalle = tablaDetalleProforma.row(this).data();
+              const $selector = $(this).find('select[name="codigo_producto"]');
+              if (!detalle || !$selector.length) {
+                return;
+              }
+
+              const codigoActual = String(detalle[2]);
+              let productoActualDisponible = false;
+              $selector.empty();
+              productosEditables.forEach(function(producto) {
+                const codigo = String(producto.codigo_producto);
+                const opcion = $('<option></option>')
+                  .val(codigo)
+                  .text(codigo + ' - ' + producto.nombre);
+                if (codigo === codigoActual) {
+                  opcion.prop('selected', true);
+                  productoActualDisponible = true;
+                }
+                $selector.append(opcion);
+              });
+
+              if (!productoActualDisponible) {
+                $selector.append(
+                  $('<option></option>')
+                    .val(codigoActual)
+                    .text(detalle[4])
+                    .prop('selected', true)
+                );
+              }
+            });
+          },
+          onSuccess: function(response) {
+            if (!response || !response.ok) {
+              ToastProforma.fire({
+                icon: 'error',
+                title: response && response.mensaje ? response.mensaje : 'No se pudo actualizar la proforma.'
+              });
+              return;
+            }
+            ToastProforma.fire({
+              icon: 'success',
+              title: response.mensaje
+            });
+            tableditActivo = false;
+            tablaDetalleProforma.ajax.reload(null, false);
+            tablaProformas.ajax.reload(null, false);
+          },
+          onFail: function(xhr) {
+            const response = xhr && xhr.responseJSON;
+            ToastProforma.fire({
+              icon: 'error',
+              title: response && response.mensaje ? response.mensaje : 'No se pudo actualizar la proforma.'
+            });
+          }
+        });
       }
     });
-    $("#modalEditarOferta").modal('show');
+    $('#modalEditarOferta').modal('show');
   }
 
-  //EVENTO PARA ACTUALIZAR LA VENTANA MODAL
-  $('#tblDetalleOferta').on('draw.dt', function() {
-
-    $('#tblDetalleOferta').Tabledit({
-      url: 'ajax/EditTable/acciones_oferta_datatable.php',
-      dataType: 'json',
-      columns: {
-        identifier: [0, 'detalle_oferta_id'],
-        editable: [
-          [2, 'codigo_producto'],
-          [5, 'cantidad']
-        ]
-      },
-      buttons: {
-        edit: {
-          class: 'btn btn-sm btn-default',
-          html: '<span class="glyphicon glyphicon-pencil"></span>',
-          html: '<i class="fas fa-edit text-warning fs-6"></i>',
-          action: 'edit'
-        },
-        delete: {
-          class: 'btn btn-sm btn-default',
-          html: '<span class="glyphicon glyphicon-trash"></span>',
-          html: '<i class="far fa-trash-alt text-danger fs-6"></i>',
-          action: 'delete'
-        }
-      },
-      // restoreButton: false, 
-      onSuccess: function(data, textStatus, jqXHR) {
-        if (data.action == 'delete') {
-          $('#' + data.nro_oferta).remove();
-          $('#tblDetalleOferta').DataTable().ajax.reload();
-          table.ajax.reload();
-          Toast.fire({
-            icon: 'success',
-            title: 'Se eliminó correctamente'
-          });
-        }
-
-        if (data.action == 'edit') {
-          Toast.fire({
-            icon: 'success',
-            title: 'Se actualizó correctamente'
-          });
-
-          $('#tblDetalleOferta').DataTable().ajax.reload();
-          table.ajax.reload();
-        }
+  function fnc_InhabilitarProforma(data) {
+    Swal.fire({
+      title: '¿Inhabilitar la proforma?',
+      text: 'La proforma no se eliminará permanentemente.',
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonText: 'Sí, inhabilitar',
+      cancelButtonText: 'Cancelar'
+    }).then(function(result) {
+      if (!result.isConfirmed) {
+        return;
       }
+      $.ajax({
+        url: 'ajax/proforma.ajax.php',
+        method: 'POST',
+        dataType: 'json',
+        data: {
+          accion: 'inhabilitar_proforma',
+          nro_boleta_pro: data.nro_boleta_pro
+        }
+      }).done(function(response) {
+        ToastProforma.fire({
+          icon: response.ok ? 'success' : 'error',
+          title: response.mensaje
+        });
+        if (response.ok) {
+          tablaProformas.ajax.reload(null, false);
+        }
+      }).fail(mostrarErrorProforma);
     });
+  }
 
-    /*EVENTO PARA CERRAR LA VENTANA MODAL*/
-    $("#btnCerrarModal, #btnCloseModal").on("click", function() {
-      $("#modalEditarOferta").modal('hide');
+  function mostrarErrorProforma(xhr) {
+    const response = xhr && xhr.responseJSON;
+    ToastProforma.fire({
+      icon: 'error',
+      title: response && response.mensaje ? response.mensaje : 'No se pudo completar la operación.'
     });
-  });
+  }
 </script>

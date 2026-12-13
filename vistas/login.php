@@ -111,7 +111,15 @@
   .input-field input[type=password] {
     border-bottom: 2px solid var(--plomo-300);
     transition: all 0.3s ease;
-    color: var(--plomo-900);
+    background-color: #ffffff;
+    color: var(--plomo-900) !important;
+    -webkit-text-fill-color: var(--plomo-900);
+  }
+
+  .input-field input[type=text]:-webkit-autofill,
+  .input-field input[type=password]:-webkit-autofill {
+    -webkit-text-fill-color: var(--plomo-900);
+    -webkit-box-shadow: 0 0 0 1000px #ffffff inset;
   }
 
   .input-field input[type=text]:not(:focus):not(:placeholder-shown)+label,
