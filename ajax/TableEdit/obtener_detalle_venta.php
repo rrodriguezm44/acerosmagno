@@ -3,9 +3,16 @@
 //require_once "../../modelos/conexion.php";
 require ("../database.php");
 /*ventana de edicion*/
-$nro_boleta = mysqli_real_escape_string($connection, $_POST['nro_boleta']);
+$nro_boleta = isset($_POST['nro_boleta'])
+  ? mysqli_real_escape_string($connection, $_POST['nro_boleta'])
+  : '';
 
-$query = "SELECT dv.detalle_venta_id,
+if ($nro_boleta === '') {
+  echo '';
+  exit;
+}
+
+$query = "SELECT DISTINCT dv.detalle_venta_id,
                 dv.nro_boleta,
                 dv.codigo_producto,
                 COALESCE(p.producto_id, dv.producto_id) as producto_id,
@@ -17,7 +24,8 @@ $query = "SELECT dv.detalle_venta_id,
                 round(dv.total_producto,2) as total_venta 
                 FROM detalle_ventas dv 
                 left join productos p on p.producto_id = dv.producto_id
-                                      or p.codigo_producto = dv.codigo_producto
+                                      or (COALESCE(dv.producto_id, 0) = 0
+                                          and p.codigo_producto = dv.codigo_producto)
                 left join categorias c on c.categoria_id = p.categoria_id
           where nro_boleta = '$nro_boleta' ORDER BY dv.detalle_venta_id";
 

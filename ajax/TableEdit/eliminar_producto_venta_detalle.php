@@ -45,7 +45,7 @@ if (isset($_POST['detalle_venta_id'])) {
         }
         
         // Generar el HTML actualizado de la tabla
-        $query = "SELECT dv.detalle_venta_id,
+        $query = "SELECT DISTINCT dv.detalle_venta_id,
                         dv.nro_boleta,
                         dv.codigo_producto,
                         c.nombre as nombre_categoria,
@@ -56,7 +56,8 @@ if (isset($_POST['detalle_venta_id'])) {
                         round(dv.total_producto,2) as total_venta 
                         FROM detalle_ventas dv 
                         left join productos p on p.producto_id = dv.producto_id
-                                              or p.codigo_producto = dv.codigo_producto
+                                              or (COALESCE(dv.producto_id, 0) = 0
+                                                  and p.codigo_producto = dv.codigo_producto)
                         left join categorias c on c.categoria_id = p.categoria_id
                   where nro_boleta = '$nro_boleta' ORDER BY dv.detalle_venta_id";
 

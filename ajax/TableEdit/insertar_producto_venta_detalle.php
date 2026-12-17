@@ -63,28 +63,55 @@ $result_categoria = mysqli_query($connection, $query_categoria);
 $row_categoria = $result_categoria ? mysqli_fetch_assoc($result_categoria) : null;
 $nombre_categoria = $row_categoria ? $row_categoria['nombre_categoria'] : '';
 
-// Obtener la venta para conservar la relación por producto y venta
-$query_venta = "SELECT venta_id FROM ventas WHERE nro_boleta = '$nro_boleta' LIMIT 1";
+mysqli_begin_transaction($connection);
+
+// Bloquear la venta antes de comprobar si el producto ya existe.
+// Asi dos solicitudes simultaneas no crean dos detalles para la misma venta.
+$query_venta = "SELECT venta_id FROM ventas WHERE nro_boleta = '$nro_boleta' LIMIT 1 FOR UPDATE";
 $result_venta = mysqli_query($connection, $query_venta);
 $venta_row = $result_venta ? mysqli_fetch_assoc($result_venta) : null;
 $venta_id = $venta_row ? (int)$venta_row['venta_id'] : 0;
 
-// Insertar el nuevo detalle de venta
-$query_insert = "INSERT INTO detalle_ventas (nro_boleta, codigo_producto, producto_id, venta_id, cantidad, total_producto, codProducto, precio, descuento_porcentual)
-                 VALUES ('$nro_boleta', '$codigo_producto', $producto_id, $venta_id, '$cantidad', '$total_con_descuento', '$producto_id', '$precio_unitario', '$descuento')";
+// Si el producto ya esta en el detalle, sumar la cantidad en lugar de crear una fila duplicada.
+$query_existente = "SELECT detalle_venta_id, cantidad
+                    FROM detalle_ventas
+                    WHERE nro_boleta = '$nro_boleta'
+                      AND (producto_id = $producto_id OR codigo_producto = '$codigo_producto')
+                    LIMIT 1 FOR UPDATE";
+$result_existente = mysqli_query($connection, $query_existente);
+$detalle_existente = $result_existente ? mysqli_fetch_assoc($result_existente) : null;
+
+if ($detalle_existente) {
+    $nueva_cantidad = (float)$detalle_existente['cantidad'] + (float)$cantidad;
+    $nuevo_total = $precio_unitario * $nueva_cantidad * (1 - $descuento_decimal);
+
+    $query_insert = "UPDATE detalle_ventas
+                     SET cantidad = '$nueva_cantidad',
+                         total_producto = '$nuevo_total',
+                         descuento_porcentual = '$descuento',
+                         precio = '$precio_unitario',
+                         producto_id = $producto_id,
+                         codigo_producto = '$codigo_producto'
+                     WHERE detalle_venta_id = " . (int)$detalle_existente['detalle_venta_id'];
+    $mensaje = 'Cantidad del producto actualizada correctamente';
+} else {
+    $query_insert = "INSERT INTO detalle_ventas (nro_boleta, codigo_producto, producto_id, venta_id, cantidad, total_producto, codProducto, precio, descuento_porcentual)
+                     VALUES ('$nro_boleta', '$codigo_producto', $producto_id, $venta_id, '$cantidad', '$total_con_descuento', '$producto_id', '$precio_unitario', '$descuento')";
+    $mensaje = 'Producto agregado correctamente';
+}
 
 $result_insert = mysqli_query($connection, $query_insert);
 
 if (!$result_insert) {
-    echo json_encode(array('error' => 'Error al insertar el producto en la venta: ' . mysqli_error($connection)));
+    mysqli_rollback($connection);
+    echo json_encode(array('error' => 'Error al guardar el producto en la venta: ' . mysqli_error($connection)));
     exit;
 }
 
-// Obtener el ID del nuevo registro insertado
-$detalle_venta_id = mysqli_insert_id($connection);
+mysqli_commit($connection);
 
 // Consultar todos los detalles de la venta actualizada
-$query = "SELECT dv.detalle_venta_id,
+$query = "SELECT DISTINCT dv.detalle_venta_id,
                 dv.nro_boleta,
                 dv.codigo_producto,
                 c.nombre as nombre_categoria,
@@ -95,7 +122,8 @@ $query = "SELECT dv.detalle_venta_id,
                 round(dv.total_producto,2) as total_venta 
                 FROM detalle_ventas dv 
                 left join productos p on p.producto_id = dv.producto_id
-                                      or p.codigo_producto = dv.codigo_producto
+                                      or (COALESCE(dv.producto_id, 0) = 0
+                                          and p.codigo_producto = dv.codigo_producto)
                 left join categorias c on c.categoria_id = p.categoria_id
           where nro_boleta = '$nro_boleta' ORDER BY dv.detalle_venta_id";
 
@@ -171,7 +199,7 @@ $response = array(
     'html' => $html,
     'nro_boleta' => $nro_boleta,
     'total_venta' => $total_venta,
-    'mensaje' => 'Producto agregado correctamente'
+    'mensaje' => $mensaje
 );
 
 echo json_encode($response);

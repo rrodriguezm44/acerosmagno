@@ -177,10 +177,10 @@
       <div class="login-header">
         <!-- LOGO (reemplaza la ruta por la tuya) -->
         <div class="login-logo">
-          <img src="assets/imagenes/faraon.png" alt="Logo AcerosMagno">
+          <img src="vistas/assets/imagenes/aceros_mago_final_escala_140_3.png" alt="Logo AcerosMagno">
         </div>
         <h1>Aceros<span>Magno</span></h1>
-        <p>Sistema de Gestión</p>
+        <p>Sistema de Gestión <?php echo date("Y");?></p>
       </div>
 
       <form method="post" class="needs-validation-login" novalidate>

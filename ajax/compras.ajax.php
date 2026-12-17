@@ -8,6 +8,15 @@ require_once "../modelos/compras.modelo.php";
 
 if ($_POST["accion"]) {
 
+    $detalle_productos = [];
+    if (isset($_POST["detalle_productos"]) && is_array($_POST["detalle_productos"])) {
+        foreach ($_POST["detalle_productos"] as $producto) {
+            if (is_array($producto)) {
+                $detalle_productos[] = (object) $producto;
+            }
+        }
+    }
+
     switch ($_POST['accion']) {
 
         case 'obtener_compras':
@@ -38,22 +47,37 @@ if ($_POST["accion"]) {
 
         case 'registrar_compra':
 
-            //DATOS DE LA COMPRA
-            $formulario_compra = [];
-            parse_str($_POST['datos_compra'], $formulario_compra);
+            $formulario_compra = $_POST;
+            if (isset($_POST['datos_compra'])) {
+                parse_str($_POST['datos_compra'], $formulario_compra);
+            }
 
             // Log para debug - puedes eliminar esto después
             error_log("Formulario compra: " . print_r($formulario_compra, true));
             error_log("POST data: " . print_r($_POST, true));
 
-            //DETALLA DE LA  COMPRA
-            $detalle_productos = json_decode($_POST["arr_detalle_productos"]);
+            $campos_requeridos = [
+                'iptNroVenta',
+                'selCliente',
+                'selVendedor',
+                'selTipoPago',
+                'codUsuario',
+                'iptFechaEntrega'
+            ];
+            $campos_faltantes = [];
+            foreach ($campos_requeridos as $campo) {
+                if (!array_key_exists($campo, $formulario_compra)) {
+                    $campos_faltantes[] = $campo;
+                }
+            }
 
-            // Validar que todos los datos requeridos estén presentes
-            if (empty($formulario_compra) || empty($detalle_productos)) {
+            if (!empty($campos_faltantes) || empty($detalle_productos)) {
+                if (empty($detalle_productos)) {
+                    $campos_faltantes[] = 'detalle_productos';
+                }
                 $response = [
                     "tipo_msj" => "error",
-                    "msj" => "Datos incompletos. Verifique que todos los campos estén llenos."
+                    "msj" => "Datos incompletos. Faltan: " . implode(', ', $campos_faltantes)
                 ];
             } else {
                 $response = ComprasModelo::mdlRegistrarCompra(
@@ -69,23 +93,28 @@ if ($_POST["accion"]) {
 
         case 'actualizar_compra':
 
-            //DATOS DE LA COMPRA
-            $formulario_compra = [];
-            parse_str($_POST['datos_compra'], $formulario_compra);
+            $formulario_compra = $_POST;
+            if (isset($_POST['datos_compra'])) {
+                parse_str($_POST['datos_compra'], $formulario_compra);
+            }
 
-            //DETALLA DE LA  COMPRA
-            $detalle_productos = json_decode($_POST["arr_detalle_productos"]);
-
-            $response = ComprasModelo::mdlActualizarCompra(
-                $formulario_compra,
-                $detalle_productos,
-                $_POST["ope_gravadas"],
-                $_POST["ope_exoneradas"],
-                $_POST["ope_inafectas"],
-                $_POST["total_igv"],
-                $_POST["total_descuento"],
-                $_POST["total"]
-            );
+            if (empty($detalle_productos)) {
+                $response = [
+                    "tipo_msj" => "error",
+                    "msj" => "No se recibieron los productos de la compra."
+                ];
+            } else {
+                $response = ComprasModelo::mdlActualizarCompra(
+                    $formulario_compra,
+                    $detalle_productos,
+                    $_POST["ope_gravadas"],
+                    $_POST["ope_exoneradas"],
+                    $_POST["ope_inafectas"],
+                    $_POST["total_igv"],
+                    $_POST["total_descuento"],
+                    $_POST["total"]
+                );
+            }
 
             echo json_encode($response);
 

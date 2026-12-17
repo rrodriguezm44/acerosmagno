@@ -1064,7 +1064,6 @@ if (isset($_SESSION['usuario'])) {
           return false;
         }
 
-        var formData = new FormData();
         var arr = [];
 
         table.rows().eq(0).each(function(index) {
@@ -1083,28 +1082,34 @@ if (isset($_SESSION['usuario'])) {
             "Bs. ", "") + "," + data['producto_id'] + "," + parseFloat(precio_fila) + "," + parseFloat(
             descuento_fila);
 
-          formData.append('arr[]', arr[index]);
           //console.log(arr[index]);
         });
 
-        formData.append('nro_boleta', nro_boleta);
-        formData.append('descripcion_venta', 'Venta realizada con Nro Boleta: ' + nro_boleta);
-        formData.append('total_venta', parseFloat(totalVenta));
-        formData.append('id_cliente', id_cliente);
-        formData.append('vendedor', vendedor);
-        formData.append('fechaEntrega', fecha_entrega);
-        formData.append('obs_venta', obs_venta);
-        formData.append('tipoPago', tipoPago);
-        formData.append('docVenta', docVenta);
-        formData.append('usuarioID', usuario);
+        var datosVenta = {
+          arr: arr,
+          nro_boleta: nro_boleta,
+          descripcion_venta: 'Venta realizada con Nro Boleta: ' + nro_boleta,
+          total_venta: parseFloat(totalVenta),
+          id_cliente: id_cliente,
+          vendedor: vendedor,
+          fechaEntrega: fecha_entrega,
+          obs_venta: obs_venta,
+          tipoPago: tipoPago,
+          docVenta: docVenta,
+          usuarioID: usuario
+        };
 
         $.ajax({
           url: "ajax/ventas.ajax.php",
           method: "POST",
-          data: formData,
+          data: datosVenta,
           cache: false,
-          contentType: false,
-          processData: false,
+          contentType: 'application/x-www-form-urlencoded; charset=UTF-8',
+          processData: true,
+          headers: {
+            Accept: '*/*'
+          },
+          dataType: 'json',
           success: function(respuesta) {
 
             console.log(respuesta);
@@ -1145,6 +1150,20 @@ if (isset($_SESSION['usuario'])) {
 
             CargarNroBoleta();
 
+          },
+          error: function(xhr, status, error) {
+            console.error("Error al registrar venta:", {
+              status: xhr.status,
+              statusText: xhr.statusText,
+              responseText: xhr.responseText,
+              error: error
+            });
+
+            Swal.fire({
+              icon: 'error',
+              title: 'No se pudo registrar la venta',
+              text: 'El servidor rechazó la solicitud (HTTP ' + xhr.status + ').'
+            });
           }
         });
 

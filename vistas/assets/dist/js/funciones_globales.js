@@ -45,15 +45,44 @@ function CargarSelect(id = null, id_select = null, txt_option_default, url_reque
 function SolicitudAjax(url_ajax, type_ajax, formData) {
 
     var response;
+    var requestData = formData;
+    var requestContentType = false;
+    var requestProcessData = false;
+
+    // Los endpoints PHP reciben estos campos de texto mediante $_POST.
+    if (typeof URLSearchParams !== 'undefined' && formData instanceof URLSearchParams) {
+        requestData = formData.toString();
+        requestContentType = 'application/x-www-form-urlencoded; charset=UTF-8';
+    } else if (formData instanceof FormData && typeof URLSearchParams !== 'undefined') {
+        var parametros = new URLSearchParams();
+        var contieneArchivo = false;
+
+        formData.forEach(function (value, key) {
+            if (typeof value !== 'string') {
+                contieneArchivo = true;
+                return;
+            }
+
+            parametros.append(key, value);
+        });
+
+        if (!contieneArchivo) {
+            requestData = parametros.toString();
+            requestContentType = 'application/x-www-form-urlencoded; charset=UTF-8';
+        }
+    }
 
     $.ajax({
         async: false,
         url: url_ajax,
         type: type_ajax,
-        data: formData,
+        data: requestData,
         cache: false,
-        contentType: false,
-        processData: false,
+        contentType: requestContentType,
+        processData: requestProcessData,
+        headers: {
+            Accept: '*/*'
+        },
         dataType: 'json',
         success: function (respuesta) {
             response = respuesta;
@@ -70,7 +99,7 @@ function SolicitudAjax(url_ajax, type_ajax, formData) {
             // Retornar un objeto de error para que el código pueda manejarlo
             response = {
                 tipo_msj: "error",
-                msj: "Error en la solicitud: " + (xhr.responseText || error || "Error desconocido"),
+                msj: "Error en la solicitud: " + (xhr.responseText || error || xhr.statusText || "Error desconocido"),
                 error_details: {
                     status: xhr.status,
                     statusText: xhr.statusText
